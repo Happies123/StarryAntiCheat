@@ -54,7 +54,7 @@ public final class PlayerData {
     private Location lastLocation;
     private Location lastLastLocation;
     private long lastLocationUpdate;
-    private int totalTicks;
+    public int totalTicks;
     private int validGroundTicks;
     private int lastMovementFlagTick;
     private boolean didFlagMovement;
@@ -67,6 +67,10 @@ public final class PlayerData {
     private boolean paused;
     public int ping;
     public long packets;
+
+    public int effectivePing(long now) {
+        return inbox.transactions.effectivePing(ping, now);
+    }
 
     public PlayerData(StarryPlugin plugin, Player player) {
         this.plugin = plugin;
@@ -227,9 +231,9 @@ public final class PlayerData {
                     }
                     break;
                 case ATTACK:
-                    protocol.attack(input.time, input.value, player.getEntityId());
+                    protocol.attack(input.time, input.value, player.getEntityId(), inbox.transactions.inBurstRecovery(input.time));
                     if (api.attackSwings) {
-                        protocol.swing(input.time, settings.limits);
+                        protocol.swing(input.time, settings.limits, inbox.transactions.inBurstRecovery(input.time));
                     }
                     aim.attack(input.time, input.value);
                     lastAttackTime = input.time;
@@ -240,7 +244,7 @@ public final class PlayerData {
 
                     break;
                 case SWING:
-                    protocol.swing(input.time, settings.limits);
+                    protocol.swing(input.time, settings.limits, inbox.transactions.inBurstRecovery(input.time));
                     break;
                 case DIG:
                     protocol.dig(input.time);
@@ -270,6 +274,15 @@ public final class PlayerData {
                     break;
                 case STOP_SNEAK:
                     packetSneaking = false;
+                    break;
+                case VELOCITY_CONFIRM:
+                    handleConfirmedVelocity(input, now, world, minHeight, specialMovement);
+                    break;
+                case TELEPORT_CONFIRM:
+                    motion.reset();
+                    protocol.reset();
+                    knockback.cancel();
+                    moveGraceUntil = Math.max(moveGraceUntil, now + 250L);
                     break;
             }
         }
@@ -307,7 +320,7 @@ public final class PlayerData {
         }
         combat.move(input.time, input.position, input.hasRotation, input.yaw, input.pitch);
         if (!special) {
-            protocol.move(input.time, ping, plugin.settings.limits);
+            protocol.move(input.time, effectivePing(input.time), plugin.settings.limits, inbox.transactions.inBurstRecovery(input.time));
         } else {
             protocol.reset();
         }
@@ -420,7 +433,29 @@ public final class PlayerData {
         MovementTracker.Frame originFrame = new MovementTracker.Frame(feet, now);
         Terrain.inspect(player.getWorld(), originFrame, plugin.api.minHeight(player.getWorld()));
         boolean originOnGround = originFrame.serverGround || player.isOnGround();
-        if (knockback.onNewVelocity(feet, originOnGround, velocityVector.getX(), velocityVector.getY(), velocityVector.getZ(), ping, now)) {
+        if (!inbox.transactions.hasConfirmedTransaction()) {
+            if (knockback.onNewVelocity(feet, originOnGround, velocityVector.getX(), velocityVector.getY(), velocityVector.getZ(), effectivePing(now), now)) {
+                setback(now);
+            }
+        }
+    }
+
+    private void handleConfirmedVelocity(PacketBridge.Input input, long now, World world, int minHeight, boolean special) {
+        double lenSq = input.vx * input.vx + input.vy * input.vy + input.vz * input.vz;
+        if (lenSq < 0.015 || special) {
+            return;
+        }
+        int effPing = effectivePing(now);
+        moveGraceUntil = Math.max(moveGraceUntil, now + Math.min(3000L, 650L + (long) (Math.sqrt(lenSq) * 750.0)));
+        if (effPing > 350 || plugin.api.attribute(player, "KNOCKBACK_RESISTANCE", 0.0) > 0.1) {
+            knockback.cancel();
+            return;
+        }
+        Point feet = lastPosition != null ? lastPosition : Terrain.point(player.getLocation());
+        MovementTracker.Frame originFrame = new MovementTracker.Frame(feet, now);
+        Terrain.inspect(world, originFrame, minHeight);
+        boolean originOnGround = originFrame.serverGround || player.isOnGround();
+        if (knockback.onConfirmedVelocity(feet, originOnGround, input.vx, input.vy, input.vz, effPing, now)) {
             setback(now);
         }
     }

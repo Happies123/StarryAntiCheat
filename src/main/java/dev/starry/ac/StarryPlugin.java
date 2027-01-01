@@ -95,7 +95,7 @@ public final class StarryPlugin extends JavaPlugin {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.load(config);
         if (yaml.contains("checks.NoSlowB") && yaml.contains("checks.ScaffoldD")
-                && yaml.contains("checks.AimI") && yaml.contains("checks.ScaffoldG") && yaml.contains("checks.StrafeA") && !yaml.contains("checks.VelocityC")) {
+                && yaml.contains("checks.AimI") && yaml.contains("checks.AimJ") && yaml.contains("checks.ScaffoldG") && yaml.contains("checks.StrafeA") && !yaml.contains("checks.VelocityC")) {
             return config;
         }
         File migrated = new File(getDataFolder(), "config-v2.7.yml");

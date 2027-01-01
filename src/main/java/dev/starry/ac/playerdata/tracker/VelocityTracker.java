@@ -71,6 +71,20 @@ public final class VelocityTracker {
         }
     }
 
+
+    public boolean onConfirmedVelocity(Point origin, boolean originOnGround,
+                                       double velocityX, double velocityY, double velocityZ,
+                                       int pingMs, long now) {
+        boolean setback = false;
+        if (active && elapsedTicks >= minEvalTicks) {
+            setback = evaluate();
+        }
+        start(origin, originOnGround, velocityX, velocityY, velocityZ, pingMs, now);
+        this.minEvalTicks = 2;
+        this.maxWindowTicks = 5;
+        return setback;
+    }
+
     public boolean onNewVelocity(Point origin, boolean originOnGround,
                                  double velocityX, double velocityY, double velocityZ,
                                  int pingMs, long now) {

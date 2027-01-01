@@ -14,6 +14,8 @@ public final class AimTracker {
     private final AimG aimG;
     private final AimH aimH;
     private final AimI aimI;
+    private final AimJ aimJ;
+    private final PlayerData data;
 
     public AimTracker(PlayerData data) {
         this.aimA = new AimA(data);
@@ -25,6 +27,8 @@ public final class AimTracker {
         this.aimG = new AimG(data);
         this.aimH = new AimH(data);
         this.aimI = new AimI(data);
+        this.aimJ = new AimJ(data);
+        this.data = data;
     }
 
     private boolean initialized;
@@ -50,6 +54,7 @@ public final class AimTracker {
         aimG.reset();
         aimH.reset();
         aimI.reset();
+        aimJ.reset();
     }
 
     public int lastTargetEntityId() {
@@ -92,6 +97,7 @@ public final class AimTracker {
             }
             if (now - lastAttackTime <= 1000L) {
                 aimE.check(lastTargetEntityId, eyePos, targetFeet, yaw, absDeltaYaw);
+                aimJ.check(lastTargetEntityId, data.totalTicks, now, eyePos, targetFeet, lastYaw, yaw, lastPitch, pitch);
             }
         } else {
             aimF.observeNonCombat(yaw, pitch, absDeltaYaw, absDeltaPitch);

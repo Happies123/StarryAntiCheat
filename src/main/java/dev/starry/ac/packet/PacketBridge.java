@@ -1,4 +1,5 @@
 package dev.starry.ac.packet;
+
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
@@ -8,13 +9,16 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.DiggingAction;
+import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.teleport.RelativeFlag;
 import com.github.retrooper.packetevents.protocol.world.Location;
 import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.*;
 import com.github.retrooper.packetevents.wrapper.play.server.*;
 import dev.starry.ac.core.Point;
 import dev.starry.ac.core.Time;
+import dev.starry.ac.playerdata.tracker.TransactionTracker;
 import dev.starry.ac.playerdata.tracker.ViewerTracker;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -25,10 +29,14 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import static com.github.retrooper.packetevents.protocol.packettype.PacketType.Play.Client.*;
- public final class PacketBridge extends PacketListenerAbstract {
+
+public final class PacketBridge extends PacketListenerAbstract {
     public enum Type {
-        MOVE, SWING, ATTACK, DIG, RELEASE, USE_ITEM, SLOT, START_SPRINT, STOP_SPRINT, START_SNEAK, STOP_SNEAK, TICK_END
+        MOVE, SWING, ATTACK, DIG, RELEASE, USE_ITEM, SLOT,
+        START_SPRINT, STOP_SPRINT, START_SNEAK, STOP_SNEAK, TICK_END,
+        VELOCITY_CONFIRM, TELEPORT_CONFIRM
     }
+
     public static final class Input {
         public final Type type;
         public final long time = Time.now();
@@ -38,18 +46,25 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
         public boolean hasRotation;
         public float yaw;
         public float pitch;
+        public double vx;
+        public double vy;
+        public double vz;
+
         Input(Type type, int value) {
             this.type = type;
             this.value = value;
         }
     }
+
     public static final class Inbox {
         public static final int CAPACITY = 180;
         public final ArrayBlockingQueue<Input> queue = new ArrayBlockingQueue<>(CAPACITY);
         public final AtomicInteger dropped = new AtomicInteger();
         public final ViewerTracker viewerTracker = new ViewerTracker();
+        public final TransactionTracker transactions = new TransactionTracker();
         private volatile Input lastMove;
         private volatile Input lastAttack;
+
         private void offer(Input input) {
             if (input.type == Type.MOVE) {
                 lastMove = input;
@@ -65,22 +80,27 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
                 dropped.incrementAndGet();
             }
         }
+
         public Input recentAttack(int entityId, long now) {
             Input attack = lastAttack;
             return attack != null && attack.value == entityId && now - attack.time <= 150L ? attack : null;
         }
+
         public void clear() {
             queue.clear();
             dropped.set(0);
             lastMove = null;
             lastAttack = null;
+            transactions.clear();
         }
     }
+
     public final ConcurrentMap<UUID, Inbox> inboxes = new ConcurrentHashMap<>();
     private final Logger logger;
     private Constructor<?> modernAttackConstructor;
     private Method modernAttackEntityId;
     private volatile boolean warned;
+
     public PacketBridge(Logger logger) {
         super(PacketListenerPriority.MONITOR);
         this.logger = logger;
@@ -88,18 +108,32 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
             Class<?> type = Class.forName("com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack");
             modernAttackConstructor = type.getConstructor(PacketReceiveEvent.class);
             modernAttackEntityId = type.getMethod("getEntityId");
-        }
-        catch (ReflectiveOperationException ignored) {
+        } catch (ReflectiveOperationException ignored) {
             modernAttackConstructor = null;
         }
     }
+
     public void start() {
         PacketEvents.getAPI().getEventManager().registerListener(this);
     }
+
     public void stop() {
         PacketEvents.getAPI().getEventManager().unregisterListener(this);
         inboxes.clear();
     }
+
+    private void sendAfter(PacketSendEvent event, User user, PacketWrapper<?> packet) {
+        if (packet == null || user == null) {
+            return;
+        }
+        event.getTasksAfterSend().add(() -> {
+            try {
+                user.sendPacketSilently(packet);
+            } catch (RuntimeException ignored) {
+            }
+        });
+    }
+
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
         if (event.isCancelled() || !(event.getPacketType() instanceof PacketType.Play.Client)) {
@@ -111,27 +145,61 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
             return;
         }
         try {
+            PacketTypeCommon type = event.getPacketType();
+            if (type == PONG) {
+                int id = new WrapperPlayClientPong(event).getId();
+                handleTransactionConfirm(inbox, id, Time.now());
+                return;
+            }
+            if (type == WINDOW_CONFIRMATION) {
+                WrapperPlayClientWindowConfirmation packet = new WrapperPlayClientWindowConfirmation(event);
+                if (packet.getWindowId() == 0) {
+                    handleTransactionConfirm(inbox, packet.getActionId(), Time.now());
+                }
+                return;
+            }
             Input input = decodeClientPacket(event);
             if (input != null) {
+                if (input.type == Type.MOVE) {
+                    inbox.transactions.onClientMove(input.time);
+                }
                 inbox.offer(input);
             }
-        }
-        catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             if (!warned) {
                 warned = true;
                 logger.warning("无法解析 " + event.getPacketType() + "，请检查 PacketEvents 版本。 " + ex);
             }
         }
     }
+
+    private void handleTransactionConfirm(Inbox inbox, int id, long now) {
+        TransactionTracker.Pending confirmed = inbox.transactions.onConfirm(id, now);
+        if (confirmed == null) {
+            return;
+        }
+        if (confirmed.kind == TransactionTracker.Kind.VELOCITY) {
+            Input input = new Input(Type.VELOCITY_CONFIRM, id);
+            input.vx = confirmed.vx;
+            input.vy = confirmed.vy;
+            input.vz = confirmed.vz;
+            inbox.offer(input);
+        } else if (confirmed.kind == TransactionTracker.Kind.TELEPORT) {
+            inbox.offer(new Input(Type.TELEPORT_CONFIRM, id));
+        }
+    }
+
     private static Point toPoint(Vector3d vector) {
         return new Point(vector.getX(), vector.getY(), vector.getZ());
     }
+
     @Override
     public void onPacketSend(PacketSendEvent event) {
         if (event.isCancelled() || !(event.getPacketType() instanceof PacketType.Play.Server)) {
             return;
         }
-        UUID playerId = event.getUser().getUUID();
+        User user = event.getUser();
+        UUID playerId = user.getUUID();
         Inbox inbox = playerId == null ? null : inboxes.get(playerId);
         if (inbox == null) {
             return;
@@ -140,6 +208,20 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
         long now = Time.now();
         try {
             switch ((PacketType.Play.Server) event.getPacketType()) {
+                case ENTITY_VELOCITY: {
+                    WrapperPlayServerEntityVelocity packet = new WrapperPlayServerEntityVelocity(event);
+                    if (packet.getEntityId() == user.getEntityId()) {
+                        Vector3d vel = packet.getVelocity();
+                        PacketWrapper<?> tx = inbox.transactions.prepareVelocity(user, vel.getX(), vel.getY(), vel.getZ(), now);
+                        sendAfter(event, user, tx);
+                    }
+                    break;
+                }
+                case PLAYER_POSITION_AND_LOOK: {
+                    PacketWrapper<?> tx = inbox.transactions.prepareTeleport(user, now);
+                    sendAfter(event, user, tx);
+                    break;
+                }
                 case SPAWN_PLAYER: {
                     WrapperPlayServerSpawnPlayer packet = new WrapperPlayServerSpawnPlayer(event);
                     viewer.spawn(packet.getEntityId(), packet.getUUID(), toPoint(packet.getPosition()), now);
@@ -153,18 +235,20 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
                 case SPAWN_ENTITY: {
                     WrapperPlayServerSpawnEntity packet = new WrapperPlayServerSpawnEntity(event);
                     if (EntityTypes.isTypeInstanceOf(packet.getEntityType(), EntityTypes.LIVINGENTITY)) {
-                        viewer.spawn( packet.getEntityId(), packet.getUUID().orElse(null), toPoint(packet.getPosition()), now );
+                        viewer.spawn(packet.getEntityId(), packet.getUUID().orElse(null), toPoint(packet.getPosition()), now);
                     }
                     break;
                 }
                 case ENTITY_RELATIVE_MOVE: {
                     WrapperPlayServerEntityRelativeMove packet = new WrapperPlayServerEntityRelativeMove(event);
                     viewer.relative(packet.getEntityId(), packet.getDeltaX(), packet.getDeltaY(), packet.getDeltaZ(), now);
+                    sendAfter(event, user, inbox.transactions.preparePeriodicSync(user, now));
                     break;
                 }
                 case ENTITY_RELATIVE_MOVE_AND_ROTATION: {
                     WrapperPlayServerEntityRelativeMoveAndRotation packet = new WrapperPlayServerEntityRelativeMoveAndRotation(event);
                     viewer.relative(packet.getEntityId(), packet.getDeltaX(), packet.getDeltaY(), packet.getDeltaZ(), now);
+                    sendAfter(event, user, inbox.transactions.preparePeriodicSync(user, now));
                     break;
                 }
                 case ENTITY_TELEPORT: {
@@ -172,10 +256,10 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
                     RelativeFlag flags = packet.getRelativeFlags();
                     if (flags != null && (flags.has(RelativeFlag.X) || flags.has(RelativeFlag.Y) || flags.has(RelativeFlag.Z))) {
                         viewer.remove(packet.getEntityId());
-                    }
-                    else {
+                    } else {
                         viewer.absolute(packet.getEntityId(), toPoint(packet.getPosition()), now);
                     }
+                    sendAfter(event, user, inbox.transactions.preparePeriodicSync(user, now));
                     break;
                 }
                 case ENTITY_POSITION_SYNC: {
@@ -191,12 +275,13 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
                 }
                 case RESPAWN: {
                     viewer.clear();
+                    inbox.transactions.clear();
                     break;
                 }
-                default: break;
+                default:
+                    break;
             }
-        }
-        catch (RuntimeException | LinkageError ex) {
+        } catch (RuntimeException | LinkageError ex) {
             viewer.clear();
             if (!warned) {
                 warned = true;
@@ -204,6 +289,7 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
             }
         }
     }
+
     private Input decodeClientPacket(PacketReceiveEvent event) throws ReflectiveOperationException {
         PacketTypeCommon type = event.getPacketType();
         if (type == CLIENT_TICK_END) {
@@ -230,18 +316,14 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
             if (packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK) {
                 return new Input(Type.ATTACK, packet.getEntityId());
             }
-        }
-        else if (((PacketType.Play.Client) type).name().equals("ATTACK") && modernAttackConstructor != null) {
+        } else if (((PacketType.Play.Client) type).name().equals("ATTACK") && modernAttackConstructor != null) {
             int entityId = (Integer) modernAttackEntityId.invoke(modernAttackConstructor.newInstance(event));
             return new Input(Type.ATTACK, entityId);
-        }
-        else if (type == HELD_ITEM_CHANGE) {
+        } else if (type == HELD_ITEM_CHANGE) {
             return new Input(Type.SLOT, new WrapperPlayClientHeldItemChange(event).getSlot());
-        }
-        else if (type == USE_ITEM || type == PLAYER_BLOCK_PLACEMENT) {
+        } else if (type == USE_ITEM || type == PLAYER_BLOCK_PLACEMENT) {
             return new Input(Type.USE_ITEM, 0);
-        }
-        else if (type == PLAYER_DIGGING) {
+        } else if (type == PLAYER_DIGGING) {
             DiggingAction action = new WrapperPlayClientPlayerDigging(event).getAction();
             if (action == DiggingAction.RELEASE_USE_ITEM) {
                 return new Input(Type.RELEASE, 0);
@@ -249,8 +331,7 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
             if (action == DiggingAction.START_DIGGING) {
                 return new Input(Type.DIG, 0);
             }
-        }
-        else if (type == ENTITY_ACTION) {
+        } else if (type == ENTITY_ACTION) {
             WrapperPlayClientEntityAction.Action action = new WrapperPlayClientEntityAction(event).getAction();
             if (action == WrapperPlayClientEntityAction.Action.START_SPRINTING) {
                 return new Input(Type.START_SPRINT, 0);

@@ -157,7 +157,7 @@ public final class CombatTracker {
 
         int entityId = victim.getEntityId();
         ViewerTracker.Snapshot observed = playerData.inbox.viewerTracker.snapshot(
-                entityId, victim.getUniqueId(), now, playerData.ping);
+                entityId, victim.getUniqueId(), now, playerData.effectivePing(now));
         boolean fromPacketHistory = observed != null;
         boolean legacyClient = playerData.client.legacy();
         double extraMargin = range.margin;
@@ -181,10 +181,10 @@ public final class CombatTracker {
             }
             extraMargin += legacyClient ? 0.04 : 0.08;
         } else if (targetPlayerData != null) {
-            if (targetPlayerData.trail.unstable(now, playerData.ping)) {
+            if (targetPlayerData.trail.unstable(now, playerData.effectivePing(now))) {
                 return null;
             }
-            Box historical = targetPlayerData.trail.possible(now, playerData.ping);
+            Box historical = targetPlayerData.trail.possible(now, playerData.effectivePing(now));
             targetBox = historical == null ? currentServerBox : historical.union(currentServerBox);
             extraMargin += legacyClient ? (1.0 / 32.0 + 0.04) : 0.08;
         } else {

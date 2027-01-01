@@ -31,6 +31,7 @@ public enum Check {
     AimG(Kind.PACKET, "同帧双转头攻击夹击或脱战单帧静默回正（OpenMyau/LiquidBounce Silent/ON_TICK）"),
     AimH(Kind.PACKET, "双轴直线耦合、无过冲比例衰减或插值断层（LiquidBounce Linear/Interpolation & OpenMyau Smooth）"),
     AimI(Kind.PACKET, "二阶角加速度盒状硬限幅或步长上限饱和（LiquidBounce Acceleration & OpenMyau angleStep）"),
+    AimJ(Kind.PACKET, "移动目标高精度双点锁头、三维跟瞄与零延迟变向追踪"),
 
     KillAuraA(Kind.PACKET, "短时间内攻击多个不同实体"),
     AutoClickerA(Kind.PACKET, "战斗中每秒挥手次数过高"),

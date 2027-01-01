@@ -10,7 +10,7 @@
 [![PacketEvents](https://img.shields.io/badge/Depend-PacketEvents-7E57C2?style=flat-square)](https://github.com/retrooper/packetevents)
 [![Release](https://img.shields.io/github/v/release/Happies123/StarryAntiCheat?style=flat-square&label=Release)](https://github.com/Happies123/StarryAntiCheat/releases)
 
-[特性](#-主要特性) · [兼容性](#-兼容性) · [安装与配置](#-安装与配置) · [检测列表](#-检测列表共-55-项) · [命令与权限](#-命令与权限) · [源码构建](#-从源码构建) · [常见问题](#-常见问题)
+[特性](#-主要特性) · [兼容性](#-兼容性) · [安装与配置](#-安装与配置) · [检测列表](#-检测列表共-56-项) · [命令与权限](#-命令与权限) · [源码构建](#-从源码构建) · [常见问题](#-常见问题)
 
 </div>
 
@@ -32,13 +32,13 @@
 
 - **零 NMS 反射，全版本通吃**：完全依托 PacketEvents 读写数据包，一套 Jar 直接跑在 1.8.8 - 1.21+ 服务端。
 - **原生适配 Folia 多线程**：调度、拉回与 GUI 均做了区域线程隔离，开箱支持 Folia。
-- **55 项独立细分检测**：覆盖战斗、移动、搭路、方块交互与协议发包，每项均可单独控制 `enabled`、`buffer`、`mitigate` 与 `punish-vl`。
+- **56 项独立细分检测**：覆盖战斗、移动、搭路、方块交互与协议发包，每项均可单独控制 `enabled`、`buffer`、`mitigate` 与 `punish-vl`。
 - **物理级战斗与移动校验**：
   - `ReachA` / `HitBoxA` 结合目标实体历史位置与延迟插值，减少疾跑打斗与高延迟误报。
   - `VelocityA` / `VelocityB` 支持 99% 水平/垂直微调减击退模拟校验。
   - `StrafeA` 基于 2D 水平速度矢量与摩擦加速度预测拦截空中异常变向。
-  - `AimB` - `AimI` 与 `ScaffoldE` - `ScaffoldG` 针对常见平滑自瞄、GCD 异常与高速搭路做了专项覆盖。
-- **事务包延迟同步与卡顿保护**：通过 `WINDOW_CONFIRMATION`（1.8–1.16）/ `PING`（1.17+）事务包对齐击退与传送，实时测量事务 RTT 并内置断流攒包恢复期豁免；TPS 跌破阈值自动进入宽限期。
+  - `AimB` - `AimJ` 与 `ScaffoldE` - `ScaffoldG` 针对常见平滑自瞄、GCD 异常与高速搭路做了专项覆盖。
+- **防卡墙拉回与卡顿保护**：自动维护合法地面点并在拉回前做方块窒息校验；TPS 跌破阈值自动进入宽限期。
 - **游戏内图形控制面板**：输入 `/sac gui` 即可直观查看状态、热切换各检测项开关，无需反复改配置文件。
 
 ---
@@ -93,12 +93,12 @@ checks:
 
 ---
 
-## ✦ 检测列表（共 55 项）
+## ✦ 检测列表（共 56 项）
 
 点击下方分类展开查看全部检测项及判定逻辑（游戏内亦可通过 `/sac checks <检测名>` 查看）：
 
 <details>
-<summary><b>⚔️ 战斗类 Combat（18 项）</b></summary>
+<summary><b>⚔️ 战斗类 Combat（19 项）</b></summary>
 
 | 检测项 | 检测说明 |
 | :--- | :--- |
@@ -117,6 +117,7 @@ checks:
 | `AimG` | 同帧双转头夹击或脱战单帧静默回正（Silent Rotation） |
 | `AimH` | 双轴直线耦合、无过冲比例衰减或插值断层 |
 | `AimI` | 二阶角加速度盒状硬限幅或步长上限饱和 |
+| `AimJ` | 移动目标高精度双点锁头（中心/碰撞箱边缘）、三维跟瞄与零延迟变向追踪 |
 | `AutoClickerA` | 战斗中每秒挥手次数（CPS）异常过高 |
 | `AutoClickerB` | 成组挥手时间间隔过于均匀（宏/连点器） |
 | `NoSwingA` | 攻击前后均未发送挥手数据包 |
