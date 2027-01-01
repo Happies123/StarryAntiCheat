@@ -20,6 +20,8 @@
 
 核心思路参考了主流开源反作弊（Karhu / Grim）的物理校验与拉回设计：战斗距离与击退采用实体历史碰撞箱与 WASD 物理模拟，移动检测内置安全地面点追踪与防卡墙拉回，并通过 `/sac gui` 提供开箱即用的游戏内管理面板。
 
+> 本插件由GPT-6.3Astra与Gemini Neno辅助
+
 ```text
 ✦ StarryAC » PlayerName 触发 ReachA (VL 3) [3.14/3.05] [42ms | Java / 765 (ViaVersion)]
 ```
