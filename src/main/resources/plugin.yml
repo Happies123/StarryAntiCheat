@@ -1,0 +1,37 @@
+name: StarryAntiCheat
+version: 1.0.0
+main: dev.starry.ac.StarryPlugin
+folia-supported: true
+description: Lightweight multi-version Spigot/Paper anti-cheat modeled after Karhu and Grim.
+depend:
+  - packetevents
+softdepend:
+  - ViaVersion
+  - Geyser-Spigot
+  - floodgate
+commands:
+  starryac:
+    description: StarryAntiCheat management command
+    aliases: [sac]
+    permission: starryac.use
+permissions:
+  starryac.use:
+    description: View status and query commands
+    default: op
+  starryac.alerts:
+    description: Receive anti-cheat alerts
+    default: op
+  starryac.alert:
+    description: Legacy alias for starryac.alerts
+    default: op
+    children:
+      starryac.alerts: true
+  starryac.admin:
+    description: Reload config and reset player data
+    default: op
+    children:
+      starryac.use: true
+      starryac.alerts: true
+  starryac.bypass:
+    description: Bypass all anti-cheat checks
+    default: false

@@ -1,0 +1,329 @@
+# StarryAntiCheat 配置文件
+
+# 观察模式：开了只发提醒，不拉回也不踢人，新服测试建议先开着
+monitor-only: false
+
+# 权限：有 bypass 权限的免检，有 alerts 权限的能看到提示
+bypass-permission: starry.bypass
+alert-permission: starry.alerts
+
+# 提示前缀
+alert-prefix: "§b✦ §3§lStarry§f§lAC §8» §7"
+
+# 同一玩家同个检测的提示间隔（毫秒），防止刷屏
+alert-interval-ms: 1200
+
+# 达到指定 VL 后执行的处罚命令，支持 %player% %check% %vl%
+# 留空就不自动踢人
+punish-command: ""
+
+# 服务器卡顿时暂停检测（低于这个 TPS 就不判）
+min-tps: 18.0
+lag-grace-seconds: 3
+
+# 每隔多少秒自动降 1 点 VL
+vl-decay-seconds: 60
+
+# 同一个人两次处罚命令之间的最短间隔（秒）
+punish-cooldown-seconds: 60
+
+# 一些基础阈值，没特殊玩法保持默认就行
+limits:
+  speed-multiplier: 1.0         # 移速倍率，服里有加速装备可以调高点
+  reach-margin: 0.05            # 攻击距离多给的余量（基础 3.0 格）
+  block-margin: 0.65            # 放/拆方块距离余量
+  timer-lead-ms: 250            # 变速发包允许的超前时间（毫秒）
+  combat-cps: 25                # 打架最高 CPS
+  place-per-second: 18          # 每秒最多放几个方块
+  break-per-second: 24          # 每秒最多拆几个方块
+  clicks-per-second: 28         # 背包每秒最多点几次
+
+# 各检测项开关
+# enabled: 开关 | buffer: 缓冲次数(越高越稳) | mitigate: 是否拉回/拦截 | punish-vl: 多少 VL 触发处罚(0=不处罚)
+checks:
+  # 移动类
+  SpeedA: # 移速过快
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  SpeedB: # 连续跑得太快
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  SpeedC: # 移动加速度异常
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  StrafeA: # 空中急转/异常走位
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  FlyA: # 飞行/不掉下来
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  FlyB: # 空中悬停
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  FlyC: # 跳得太高
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  StepA: # 一步跨上高台阶
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  NoFallA: # 假落地/防摔伤
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  NoSlowA: # 吃东西/格挡不减速
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  NoSlowB: # 用物品时一直疾跑
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  JesusA: # 水上行走
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  FastClimbA: # 爬梯子太快
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  PhaseA: # 穿墙
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  VelocityA: # 水平反击退
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  VelocityB: # 垂直反击退
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+
+  # 战斗类
+  ReachA: # 长臂/攻击距离过远
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  HitBoxA: # 碰撞箱放大/没瞄准打到人
+    enabled: true
+    buffer: 4
+    mitigate: true
+    punish-vl: 0
+  KillAuraA: # 同时打多个目标
+    enabled: true
+    buffer: 2
+    mitigate: false
+    punish-vl: 0
+  KillAuraB: # 隔墙打人
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  AutoClickerA: # 连点器 CPS 过高
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  AutoClickerB: # 挥手间隔太规律
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  NoSwingA: # 打人不挥手
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+
+  # 转头/自瞄类
+  AimA: # 打人瞬间猛甩头又回正
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  AimB: # 转头不合鼠标灵敏度规律
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  AimC: # 匀速平滑自瞄
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  AimD: # 水平猛转时上下视角锁死
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  AimE: # 盯着移动目标死锁不抖
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  AimF: # 异常角度量化锁头
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  AimG: # 静默转头/瞬间回正
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  AimH: # 直线插值锁头
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  AimI: # 转头加速度被写死限幅
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+
+  # 发包/协议类
+  TimerA: # 变速/加速发包
+    enabled: true
+    buffer: 4
+    mitigate: false
+    punish-vl: 0
+  TimerB: # 持续发包超速
+    enabled: true
+    buffer: 3
+    mitigate: false
+    punish-vl: 0
+  BadPacketsA: # 异常坐标包
+    enabled: true
+    buffer: 1
+    mitigate: false
+    punish-vl: 0
+  BadPacketsB: # 异常视角包
+    enabled: true
+    buffer: 1
+    mitigate: false
+    punish-vl: 0
+  BadPacketsC: # 非法物品栏格子
+    enabled: true
+    buffer: 1
+    mitigate: false
+    punish-vl: 0
+  BadPacketsD: # 攻击自己
+    enabled: true
+    buffer: 1
+    mitigate: false
+    punish-vl: 0
+  PacketFloodA: # 恶意发包刷屏
+    enabled: true
+    buffer: 1
+    mitigate: false
+    punish-vl: 0
+
+  # 搭路与方块类
+  ScaffoldA: # 搭路视角或点击面异常
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  ScaffoldB: # 疾跑不蹲连续搭路
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  ScaffoldC: # 搭路瞬间低头又抬头
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  ScaffoldD: # 快速原地垫高
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  ScaffoldE: # 搭路转头角度异常
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  ScaffoldF: # 一瞬间连放多个方块
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  ScaffoldG: # 空中搭路/防掉落搭路
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  BlockReachA: # 放方块距离太远
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  BlockReachB: # 拆方块距离太远
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  FastPlaceA: # 放方块太快
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  FastBreakA: # 挖方块太快
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  NukerA: # 范围秒挖
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+
+  # 物品与背包类
+  FastUseA: # 秒吃东西/秒喝药
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  FastBowA: # 秒射满蓄力弓
+    enabled: true
+    buffer: 2
+    mitigate: true
+    punish-vl: 0
+  InventoryA: # 背包点击太快
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
+  InventoryB: # 整理背包节奏太机械
+    enabled: true
+    buffer: 3
+    mitigate: true
+    punish-vl: 0
