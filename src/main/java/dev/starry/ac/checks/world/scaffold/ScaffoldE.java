@@ -7,7 +7,7 @@ import dev.starry.ac.checks.api.PacketCheck;
 import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.checks.api.Check;
 
-@CheckInfo(name = "Scaffold (E)", desc = "OpenMyau 搭路 0.0096f 模锁指纹检测", category = Category.WORLD, subCategory = SubCategory.SCAFFOLD)
+@CheckInfo(name = "Scaffold (E)", desc = "搭路 0.0096f 模锁指纹检测", category = Category.WORLD, subCategory = SubCategory.SCAFFOLD)
 public final class ScaffoldE extends PacketCheck {
     private static final double OPENMYAU_STEP = (double) 0.0096f;
     private static final double MOD_TOLERANCE = 2.5e-4;

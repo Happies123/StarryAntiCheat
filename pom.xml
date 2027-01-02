@@ -6,11 +6,11 @@
 
     <groupId>dev.starry</groupId>
     <artifactId>StarryAntiCheat</artifactId>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
     <packaging>jar</packaging>
 
     <name>StarryAntiCheat</name>
-    <description>Lightweight multi-version Spigot/Paper anti-cheat modeled after Karhu and Grim.</description>
+    <description>Lightweight multi-version Spigot/Paper anti-cheat with multi-version combat, movement, and protocol protection.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

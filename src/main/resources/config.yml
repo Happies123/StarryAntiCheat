@@ -101,6 +101,16 @@ checks:
     setback: true
     setback-vl: 1
     commands: {}
+  BacktrackA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  FakeLagA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
   KillAuraA:
     enabled: true
     setback: false

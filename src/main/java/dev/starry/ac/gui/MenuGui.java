@@ -409,8 +409,7 @@ public final class MenuGui {
             case MOVE:
                 return c.kind == Check.Kind.MOVE;
             case COMBAT:
-                return name.startsWith("Aim") || name.startsWith("KillAura") || name.startsWith("Reach")
-                        || name.startsWith("HitBox") || name.startsWith("AutoClicker") || name.startsWith("NoSwing");
+                return c.isCombat();
             case PACKET:
                 return name.startsWith("Timer") || name.startsWith("BadPackets") || name.startsWith("PacketFlood");
             case WORLD:

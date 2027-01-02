@@ -7,6 +7,8 @@ public enum SubCategory {
     KILLAURA,
     NOSWING,
     REACH,
+    BACKTRACK,
+    FAKELAG,
     FASTCLIMB,
     FLY,
     JESUS,

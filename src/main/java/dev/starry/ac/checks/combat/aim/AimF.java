@@ -7,7 +7,7 @@ import dev.starry.ac.checks.api.RotationCheck;
 import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.checks.api.Check;
 
-@CheckInfo(name = "Aim (F)", desc = "OpenMyau 0.0096f 绝对角量化模锁检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
+@CheckInfo(name = "Aim (F)", desc = "0.0096f 绝对角量化模锁检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimF extends RotationCheck {
     public AimF(PlayerData data) {
         super(data, Check.AimF);

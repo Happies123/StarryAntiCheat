@@ -2,6 +2,8 @@ package dev.starry.ac.playerdata;
 
 import dev.starry.ac.StarryPlugin;
 import dev.starry.ac.checks.api.Check;
+import dev.starry.ac.checks.combat.backtrack.BacktrackA;
+import dev.starry.ac.checks.combat.fakelag.FakeLagA;
 import dev.starry.ac.checks.combat.killaura.KillAuraC;
 import dev.starry.ac.checks.setback.Setbacks;
 import dev.starry.ac.checks.packet.badpackets.BadPacketsA;
@@ -42,6 +44,8 @@ public final class PlayerData {
     public final CombatTracker combat = new CombatTracker(this);
     public final AimTracker aim = new AimTracker(this);
     public final KillAuraC killAuraBot = new KillAuraC(this);
+    public final BacktrackA backtrackCheck = new BacktrackA(this);
+    public final FakeLagA fakeLagCheck = new FakeLagA(this);
     public Compatibility.Client client;
     private Point previousLook;
     private Point currentLook;
@@ -107,6 +111,8 @@ public final class PlayerData {
         aim.reset();
         combat.reset();
         killAuraBot.reset();
+        backtrackCheck.reset();
+        fakeLagCheck.reset();
         trail.clear();
         actions.reset();
         knockback.reset();
@@ -309,6 +315,8 @@ public final class PlayerData {
         }
         combat.expire(now);
         killAuraBot.tick(now);
+        backtrackCheck.tick(now);
+        fakeLagCheck.tick(now, lastAttackTime);
     }
 
     private boolean standingOnSolidEntity() {

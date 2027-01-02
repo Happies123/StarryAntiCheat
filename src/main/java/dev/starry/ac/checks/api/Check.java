@@ -10,8 +10,8 @@ public enum Check {
     FlyB(Kind.MOVE, "无支撑悬停或极慢升降"),
     FlyC(Kind.MOVE, "单次腾空超过可达高度"),
     StepA(Kind.MOVE, "异常单步上台阶高度"),
-    NoFallA(Kind.MOVE, "Grim/Karhu 风格 GroundSpoof（无支撑伪造着地/悬空包/NoGround）"),
-    NoSlowA(Kind.MOVE, "Grim 风格 0.2f 减速预测与双帧确认（覆盖平地与跳吃）"),
+    NoFallA(Kind.MOVE, "GroundSpoof 无支撑伪造着地、悬空包与 NoGround 检测"),
+    NoSlowA(Kind.MOVE, "使用物品 0.2f 减速预测与双帧确认（覆盖平地与跳吃）"),
     NoSlowB(Kind.MOVE, "持续使用物品期间保持疾跑状态"),
     JesusA(Kind.MOVE, "长时间沿液体表面水平移动"),
     FastClimbA(Kind.MOVE, "在梯子或藤蔓上异常高速上升"),
@@ -21,6 +21,8 @@ public enum Check {
 
     ReachA(Kind.ACTION, "攻击包眼位到目标实体（含玩家与生物）客户端碰撞箱的射线距离"),
     HitBoxA(Kind.ACTION, "当前与上一视线均未命中目标历史碰撞箱"),
+    BacktrackA(Kind.ACTION, "基于非战斗基线 RTT 对照的战斗下行延迟操纵与双通道分离检测"),
+    FakeLagA(Kind.ACTION, "基于战斗期上行移动包方波脉冲与攻击同步度的延迟发包检测"),
     KillAuraB(Kind.ACTION, "对隔着完整实心墙的目标造成伤害"),
     KillAuraC(Kind.ACTION, "全版本隐身环绕假人检测（KillAura Bot）"),
     AimA(Kind.PACKET, "攻击时大幅转向又快速回正"),
@@ -28,13 +30,13 @@ public enum Check {
     AimC(Kind.PACKET, "中小角度 Silent KillAura 甩头回正与纯水平 Ghost AimAssist 磁吸"),
     AimD(Kind.PACKET, "战斗大幅水平转向时俯仰角完全锁死或存在低于灵敏度下限的微调漂移"),
     AimE(Kind.PACKET, "面对移动目标时视线中心误差与方差持续过低（隐蔽锁头/黏着瞄准）"),
-    AimF(Kind.PACKET, "OpenMyau 0% 灵敏度绝对角量化指纹（0.0096f 模锁）与水平死区锁死"),
-    AimG(Kind.PACKET, "同帧双转头攻击夹击或脱战单帧静默回正（OpenMyau/LiquidBounce Silent/ON_TICK）"),
-    AimH(Kind.PACKET, "双轴直线耦合、无过冲比例衰减或插值断层（LiquidBounce Linear/Interpolation & OpenMyau Smooth）"),
-    AimI(Kind.PACKET, "二阶角加速度盒状硬限幅或步长上限饱和（LiquidBounce Acceleration & OpenMyau angleStep）"),
+    AimF(Kind.PACKET, "0% 灵敏度绝对角量化指纹（0.0096f 模锁）与水平死区锁死"),
+    AimG(Kind.PACKET, "同帧双转头攻击夹击或脱战单帧静默回正（Silent Rotation）"),
+    AimH(Kind.PACKET, "双轴直线耦合、无过冲比例衰减与插值断层"),
+    AimI(Kind.PACKET, "二阶角加速度盒状硬限幅与步长上限饱和"),
     AimJ(Kind.PACKET, "移动目标高精度双点锁头、三维跟瞄与零延迟变向追踪"),
-    AimK(Kind.PACKET, "Augustus 2.6 KillAura 灵敏度覆写、10°插值阶跃、启发式双极抖动与锁停回正"),
-    AimL(Kind.PACKET, "FDPClient 现代转头引擎二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减"),
+    AimK(Kind.PACKET, "灵敏度覆写、10°插值阶跃、启发式双极抖动与锁停回正"),
+    AimL(Kind.PACKET, "转头二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减"),
 
     KillAuraA(Kind.PACKET, "短时间内攻击多个不同实体"),
     AutoClickerA(Kind.PACKET, "战斗中每秒挥手次数过高"),
@@ -56,8 +58,8 @@ public enum Check {
     ScaffoldB(Kind.ACTION, "脚下连续搭路全程不潜行且保持高速（Sprint Scaffold）"),
     ScaffoldC(Kind.ACTION, "搭路瞬间大幅低头/甩头并快速回正（Silent Rotation）"),
     ScaffoldD(Kind.ACTION, "垂直向上快速搭高（Tower）"),
-    ScaffoldE(Kind.ACTION, "OpenMyau 搭路 0.0096f 绝对角量化模锁指纹"),
-    ScaffoldF(Kind.ACTION, "搭路同帧连放多个方块（OpenMyau MultiPlace）"),
+    ScaffoldE(Kind.ACTION, "搭路 0.0096f 绝对角量化模锁指纹"),
+    ScaffoldF(Kind.ACTION, "搭路同帧连放多个方块（MultiPlace）"),
     ScaffoldG(Kind.ACTION, "空中 KeepY/Telly 疾跑搭路或 SafeWalk 定俯仰角不潜行搭路"),
     NukerA(Kind.ACTION, "连续破坏方块速率异常"),
     FastBreakA(Kind.ACTION, "同一方块从开始挖掘到破坏的时间过短"),
@@ -83,6 +85,8 @@ public enum Check {
         switch (this) {
             case ReachA:
             case HitBoxA:
+            case BacktrackA:
+            case FakeLagA:
             case KillAuraA:
             case KillAuraB:
             case KillAuraC:

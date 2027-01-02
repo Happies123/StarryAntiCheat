@@ -126,6 +126,8 @@ public final class Settings {
             case PhaseA:
             case ReachA:
             case HitBoxA:
+            case BacktrackA:
+            case FakeLagA:
             case KillAuraB:
             case KillAuraC:
             case ScaffoldA:
@@ -161,6 +163,8 @@ public final class Settings {
             case NoFallA:
             case ReachA:
             case HitBoxA:
+            case BacktrackA:
+            case FakeLagA:
                 return 1;
             case SpeedB:
             case StrafeA:

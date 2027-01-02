@@ -8,7 +8,7 @@ import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.core.Point;
 import dev.starry.ac.playerdata.PlayerData;
 
-@CheckInfo(name = "Aim (L)", desc = "FDPClient 现代转头引擎二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
+@CheckInfo(name = "Aim (L)", desc = "转头二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimL extends RotationCheck {
     private static final double TARGET_HALF_HEIGHT = 0.9;
     private static final int RATIO_WINDOW = 10;

@@ -8,7 +8,7 @@ import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.core.Point;
 import dev.starry.ac.playerdata.PlayerData;
 
-@CheckInfo(name = "Aim (K)", desc = "Augustus 2.6 KillAura 灵敏度覆写、10°插值阶跃、启发式双极抖动与锁停回正检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
+@CheckInfo(name = "Aim (K)", desc = "灵敏度覆写、10°插值阶跃、启发式双极抖动与锁停回正检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimK extends RotationCheck {
     private static final double EXPANDER = 16777216.0;
     private static final double AUG_STEP = Math.pow(0.47887325f * 0.6f + 0.2f, 3) * 8.0 * 0.15;

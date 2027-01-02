@@ -146,6 +146,10 @@ public final class PacketBridge extends PacketListenerAbstract {
         }
         try {
             PacketTypeCommon type = event.getPacketType();
+            if (type == KEEP_ALIVE) {
+                inbox.transactions.onKeepAliveConfirm(new WrapperPlayClientKeepAlive(event).getId(), Time.now());
+                return;
+            }
             if (type == PONG) {
                 int id = new WrapperPlayClientPong(event).getId();
                 handleTransactionConfirm(inbox, id, Time.now());
@@ -162,6 +166,8 @@ public final class PacketBridge extends PacketListenerAbstract {
             if (input != null) {
                 if (input.type == Type.MOVE) {
                     inbox.transactions.onClientMove(input.time);
+                } else if (input.type == Type.ATTACK) {
+                    inbox.transactions.markCombat(input.time);
                 }
                 inbox.offer(input);
             }
@@ -210,6 +216,10 @@ public final class PacketBridge extends PacketListenerAbstract {
         long now = Time.now();
         try {
             switch ((PacketType.Play.Server) event.getPacketType()) {
+                case KEEP_ALIVE: {
+                    inbox.transactions.onKeepAliveSent(new WrapperPlayServerKeepAlive(event).getId(), now);
+                    break;
+                }
                 case ENTITY_VELOCITY: {
                     WrapperPlayServerEntityVelocity packet = new WrapperPlayServerEntityVelocity(event);
                     if (packet.getEntityId() == user.getEntityId()) {
