@@ -8,7 +8,7 @@ import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.checks.move.MoveSample;
 import dev.starry.ac.playerdata.PlayerData;
 
-@CheckInfo(name = "NoFall (A)", desc = "GroundSpoof 检测", category = Category.MOVEMENT, subCategory = SubCategory.NOFALL)
+@CheckInfo(name = "NoFall (A)", desc = "Grim/Karhu 风格 GroundSpoof 检测", category = Category.MOVEMENT, subCategory = SubCategory.NOFALL)
 public final class NoFallA extends PositionCheck {
     private static final double GROUND_GRID = 1.0 / 64.0;
     private int midAirSpoofStreak;

@@ -8,7 +8,7 @@ import dev.starry.ac.core.Box;
 import dev.starry.ac.core.Point;
 import dev.starry.ac.playerdata.PlayerData;
 
-@CheckInfo(name = "Reach (A)", desc = "三帧插值射线距离检测", category = Category.COMBAT, subCategory = SubCategory.REACH)
+@CheckInfo(name = "Reach (A)", desc = "Karhu 风格三帧插值射线距离检测", category = Category.COMBAT, subCategory = SubCategory.REACH)
 public final class ReachA {
     public static final class Result {
         public final double distance;

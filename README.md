@@ -61,7 +61,7 @@
 
 1. 确保服务端运行在 **Java 8** 或更高版本。
 2. 下载并安装对应版本的 [PacketEvents](https://github.com/retrooper/packetevents/releases)。
-3. 前往本仓库 [Releases](https://github.com/Happies123/StarryAntiCheat/releases) 下载 `StarryAntiCheat-1.0.0.jar` 放入 `plugins/` 目录。
+3. 前往本仓库 [Releases](https://github.com/Happies123/StarryAntiCheat/releases) 下载 `StarryAntiCheat-1.0.4.jar` 放入 `plugins/` 目录。
 4. 重启服务端，首次启动会自动生成 `plugins/StarryAntiCheat/config.yml`。
 
 ### 2. 常用配置项速览
@@ -223,7 +223,7 @@ cd StarryAntiCheat
 mvn clean package
 ```
 
-编译完成后，产物位于 `target/StarryAntiCheat-1.0.0.jar`。
+编译完成后，产物位于 `target/StarryAntiCheat-1.0.4.jar`。
 
 ---
 

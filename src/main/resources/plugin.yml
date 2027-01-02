@@ -1,5 +1,5 @@
 name: StarryAntiCheat
-version: 1.0.0
+version: 1.0.4
 main: dev.starry.ac.StarryPlugin
 folia-supported: true
 description: Lightweight multi-version Spigot/Paper anti-cheat modeled after Karhu and Grim.

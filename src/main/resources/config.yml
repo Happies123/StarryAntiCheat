@@ -1,5 +1,5 @@
 # StarryAntiCheat 配置
-# enabled(开关)、setback(移动拉回/战斗取消攻击/世界拦截)、setback-vl(触发VL)、commands(按 VL 触发的独立指令)
+# 每个检测项保留四项：enabled(开关)、setback(移动拉回/战斗取消攻击/世界拦截)、setback-vl(独立触发VL)、commands(按 VL 触发的独立指令)
 # commands 写法示例（支持 %player% %check% %vl% %uuid%，也兼容 {player} 等写法）：
 #   commands:
 #     "5":
@@ -12,37 +12,37 @@ checks:
   SpeedA:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   SpeedB:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   SpeedC:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   StrafeA:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   FlyA:
     enabled: true
     setback: true
-    setback-vl: 2
+    setback-vl: 1
     commands: {}
   FlyB:
     enabled: true
     setback: true
-    setback-vl: 2
+    setback-vl: 1
     commands: {}
   FlyC:
     enabled: true
     setback: true
-    setback-vl: 2
+    setback-vl: 1
     commands: {}
   StepA:
     enabled: true
@@ -52,7 +52,7 @@ checks:
   NoFallA:
     enabled: true
     setback: true
-    setback-vl: 2
+    setback-vl: 1
     commands: {}
   NoSlowA:
     enabled: true
@@ -94,12 +94,12 @@ checks:
   ReachA:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   HitBoxA:
     enabled: true
     setback: true
-    setback-vl: 3
+    setback-vl: 1
     commands: {}
   KillAuraA:
     enabled: true
@@ -133,7 +133,6 @@ checks:
     commands: {}
 
   # 转头与自瞄类
-  #A-C为对于aim的检查 其余时对于市面上流行的客户端砖头缺陷的检查
   AimA:
     enabled: true
     setback: false
@@ -233,8 +232,6 @@ checks:
     commands: {}
 
   # 搭路与方块类
-  #对于市面上流行客户端转头的检查
-  #不知道会不会误判走搭和telly
   ScaffoldA:
     enabled: true
     setback: true
