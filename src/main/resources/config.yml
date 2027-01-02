@@ -1,0 +1,319 @@
+# StarryAntiCheat 配置
+# enabled(开关)、setback(移动拉回/战斗取消攻击/世界拦截)、setback-vl(触发VL)、commands(按 VL 触发的独立指令)
+# commands 写法示例（支持 %player% %check% %vl% %uuid%，也兼容 {player} 等写法）：
+#   commands:
+#     "5":
+#       - "tell %player% 检测到移动异常 (%check%)"
+#     "10":
+#       - "kick %player% 检测到作弊行为 (%check% VL:%vl%)"
+
+checks:
+  # 移动类
+  SpeedA:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  SpeedB:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  SpeedC:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  StrafeA:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  FlyA:
+    enabled: true
+    setback: true
+    setback-vl: 2
+    commands: {}
+  FlyB:
+    enabled: true
+    setback: true
+    setback-vl: 2
+    commands: {}
+  FlyC:
+    enabled: true
+    setback: true
+    setback-vl: 2
+    commands: {}
+  StepA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  NoFallA:
+    enabled: true
+    setback: true
+    setback-vl: 2
+    commands: {}
+  NoSlowA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  NoSlowB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  JesusA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  FastClimbA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  PhaseA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  VelocityA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  VelocityB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+
+  # 战斗类
+  ReachA:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  HitBoxA:
+    enabled: true
+    setback: true
+    setback-vl: 3
+    commands: {}
+  KillAuraA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  KillAuraB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  KillAuraC:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  AutoClickerA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AutoClickerB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  NoSwingA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+
+  # 转头与自瞄类
+  #A-C为对于aim的检查 其余时对于市面上流行的客户端砖头缺陷的检查
+  AimA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimC:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimD:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimE:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimF:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimG:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimH:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimI:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimJ:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimK:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  AimL:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+
+  # 发包与协议类
+  TimerA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  TimerB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  BadPacketsA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  BadPacketsB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  BadPacketsC:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  BadPacketsD:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+  PacketFloodA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands: {}
+
+  # 搭路与方块类
+  #对于市面上流行客户端转头的检查
+  #不知道会不会误判走搭和telly
+  ScaffoldA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldC:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldD:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldE:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldF:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  ScaffoldG:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  BlockReachA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  BlockReachB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  FastPlaceA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  FastBreakA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  NukerA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+
+  # 物品与背包类
+  FastUseA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  FastBowA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  InventoryA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}
+  InventoryB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands: {}

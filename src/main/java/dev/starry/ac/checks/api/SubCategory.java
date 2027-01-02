@@ -1,0 +1,31 @@
+package dev.starry.ac.checks.api;
+
+public enum SubCategory {
+    AIM,
+    AUTOCLICKER,
+    HITBOX,
+    KILLAURA,
+    NOSWING,
+    REACH,
+    FASTCLIMB,
+    FLY,
+    JESUS,
+    NOFALL,
+    NOSLOW,
+    PHASE,
+    SPEED,
+    STEP,
+    STRAFE,
+    VELOCITY,
+    BADPACKETS,
+    FLOOD,
+    TIMER,
+    FASTBOW,
+    FASTUSE,
+    INVENTORY,
+    BLOCKREACH,
+    FASTBREAK,
+    FASTPLACE,
+    NUKER,
+    SCAFFOLD
+}
