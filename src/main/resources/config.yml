@@ -1,326 +1,469 @@
-# StarryAntiCheat 配置
-# 每个检测项保留四项：enabled(开关)、setback(移动拉回/战斗取消攻击/世界拦截)、setback-vl(独立触发VL)、commands(按 VL 触发的独立指令)
-# commands 写法示例（支持 %player% %check% %vl% %uuid%，也兼容 {player} 等写法）：
-#   commands:
-#     "5":
-#       - "tell %player% 检测到移动异常 (%check%)"
-#     "10":
-#       - "kick %player% 检测到作弊行为 (%check% VL:%vl%)"
+# StarryAntiCheat 惩罚配置文件 (v1.2.2)
+# 编号规则: A=移动(A-101~117) B=战斗(B-101~124) C=协议(C-101~107) D=世界/搭路(D-101~113) E=交互(E-101~104)
+# 替换 plugins/StarryAntiCheat/config.yml 后执行 /sac reload 生效
 
 checks:
-  # 移动类
+  # 移动类 (Movement)
   SpeedA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-101"
   SpeedB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-102"
   SpeedC:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-103"
   StrafeA:
     enabled: true
     setback: true
-    setback-vl: 1
-    commands: {}
+    setback-vl: 2
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-104"
   FlyA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-105"
   FlyB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] A-106"
   FlyC:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] A-107"
   StepA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] A-108"
   NoFallA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-109"
   NoSlowA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-110"
   NoSlowB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-111"
   JesusA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-112"
+  JesusB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] A-113"
   FastClimbA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-114"
   PhaseA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] A-115"
   VelocityA:
     enabled: true
-    setback: false
+    setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-116"
   VelocityB:
     enabled: true
-    setback: false
+    setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] A-117"
 
-  # 战斗类
+  # 战斗类 (Combat)
   ReachA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] B-101"
   HitBoxA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] B-102"
   BacktrackA:
     enabled: true
     setback: true
-    setback-vl: 1
-    commands: {}
+    setback-vl: 2
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] B-103"
   FakeLagA:
     enabled: true
     setback: true
-    setback-vl: 1
-    commands: {}
+    setback-vl: 2
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] B-104"
   KillAuraA:
     enabled: true
-    setback: false
+    setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] B-105"
   KillAuraB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "8":
+        - "kick %player% §c[StarryAC] B-106"
   KillAuraC:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
-  AutoClickerA:
-    enabled: true
-    setback: false
-    setback-vl: 1
-    commands: {}
-  AutoClickerB:
-    enabled: true
-    setback: false
-    setback-vl: 1
-    commands: {}
-  NoSwingA:
-    enabled: true
-    setback: false
-    setback-vl: 1
-    commands: {}
-
-  # 转头与自瞄类
+    commands:
+      "8":
+        - "kick %player% §c[StarryAC] B-107"
   AimA:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-108"
   AimB:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-109"
   AimC:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-110"
   AimD:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-111"
   AimE:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-112"
   AimF:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] B-113"
   AimG:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] B-114"
   AimH:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-115"
   AimI:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-116"
   AimJ:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-117"
   AimK:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-118"
   AimL:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-119"
+  AimM:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] B-120"
+  AimN:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-121"
+  AutoClickerA:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-122"
+  AutoClickerB:
+    enabled: true
+    setback: false
+    setback-vl: 1
+    commands:
+      "20":
+        - "kick %player% §c[StarryAC] B-123"
+  NoSwingA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "8":
+        - "kick %player% §c[StarryAC] B-124"
 
-  # 发包与协议类
+  # 协议与计时类 (Packet & Timer)
   TimerA:
     enabled: true
-    setback: false
+    setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] C-101"
   TimerB:
     enabled: true
-    setback: false
+    setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] C-102"
   BadPacketsA:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "3":
+        - "kick %player% §c[StarryAC] C-103"
   BadPacketsB:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "3":
+        - "kick %player% §c[StarryAC] C-104"
   BadPacketsC:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "3":
+        - "kick %player% §c[StarryAC] C-105"
   BadPacketsD:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "3":
+        - "kick %player% §c[StarryAC] C-106"
   PacketFloodA:
     enabled: true
     setback: false
     setback-vl: 1
-    commands: {}
+    commands:
+      "5":
+        - "kick %player% §c[StarryAC] C-107"
 
-  # 搭路与方块类
-  ScaffoldA:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldB:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldC:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldD:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldE:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldF:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
-  ScaffoldG:
-    enabled: true
-    setback: true
-    setback-vl: 1
-    commands: {}
+  # 世界与搭路类 (World & Scaffold)
   BlockReachA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] D-101"
   BlockReachB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] D-102"
   FastPlaceA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
-  FastBreakA:
+    commands:
+      "15":
+        - "kick %player% §c[StarryAC] D-103"
+  ScaffoldA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-104"
+  ScaffoldB:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-105"
+  ScaffoldC:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-106"
+  ScaffoldD:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] D-107"
+  ScaffoldE:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-108"
+  ScaffoldF:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "10":
+        - "kick %player% §c[StarryAC] D-109"
+  ScaffoldG:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-110"
+  ScaffoldH:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-111"
   NukerA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-112"
+  FastBreakA:
+    enabled: true
+    setback: true
+    setback-vl: 1
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] D-113"
 
-  # 物品与背包类
+  # 交互与容器类 (Player & Inventory)
   FastUseA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] E-101"
   FastBowA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "12":
+        - "kick %player% §c[StarryAC] E-102"
   InventoryA:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] E-103"
   InventoryB:
     enabled: true
     setback: true
     setback-vl: 1
-    commands: {}
+    commands:
+      "16":
+        - "kick %player% §c[StarryAC] E-104"

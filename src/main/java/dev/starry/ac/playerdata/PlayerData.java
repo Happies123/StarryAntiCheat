@@ -73,6 +73,7 @@ public final class PlayerData {
     private long nextPingRefresh;
     private long previousLookTime;
     private long lastAttackTime;
+    private double lastMoveLookAngleDeg = 180.0;
     private boolean paused;
     public int ping;
     public long packets;
@@ -174,6 +175,10 @@ public final class PlayerData {
 
     public boolean didFlagMovement() {
         return didFlagMovement;
+    }
+
+    public double lastMoveLookAngleDeg() {
+        return lastMoveLookAngleDeg;
     }
 
     public float previousPitch() {
@@ -279,6 +284,15 @@ public final class PlayerData {
                     motion.onSlotChange();
                     actions.stopUse();
                     break;
+                case BLOCK_PLACE:
+                    if (Double.isFinite(input.vx)) {
+                        actions.onPacketPlacement(input.value, (float) input.vx, (float) input.vy, (float) input.vz, input.time);
+                    }
+                    ItemStack placedHeld = player.getItemInHand();
+                    if (placedHeld != null) {
+                        actions.startUse(player, placedHeld.getType(), input.time);
+                    }
+                    break;
                 case USE_ITEM:
                     ItemStack held = player.getItemInHand();
                     if (held != null) {
@@ -296,9 +310,11 @@ public final class PlayerData {
                     break;
                 case START_SNEAK:
                     packetSneaking = true;
+                    actions.onSneakStart(input.time);
                     break;
                 case STOP_SNEAK:
                     packetSneaking = false;
+                    actions.onSneakStop(input.time);
                     break;
                 case VELOCITY_CONFIRM:
                     handleConfirmedVelocity(input, now, world, minHeight, specialMovement);
@@ -319,14 +335,28 @@ public final class PlayerData {
         fakeLagCheck.tick(now, lastAttackTime);
     }
 
-    private boolean standingOnSolidEntity() {
-        for (Entity entity : player.getNearbyEntities(1.2, 1.5, 1.2)) {
+    private int scanNearbyEntities() {
+        int mask = 0;
+        Location pLoc = player.getLocation();
+        for (Entity entity : player.getNearbyEntities(1.1, 1.4, 1.1)) {
+            if (entity == player) {
+                continue;
+            }
             String typeName = entity.getType().name();
             if (typeName.contains("BOAT") || typeName.equals("SHULKER")) {
-                return true;
+                mask |= 1;
+            }
+            if (entity instanceof LivingEntity && !entity.isDead()) {
+                mask |= 2;
+                Location eLoc = entity.getLocation();
+                if (Math.abs(eLoc.getX() - pLoc.getX()) < 0.72
+                        && Math.abs(eLoc.getZ() - pLoc.getZ()) < 0.72
+                        && Math.abs(eLoc.getY() - pLoc.getY()) < 1.9) {
+                    mask |= 4;
+                }
             }
         }
-        return false;
+        return mask;
     }
 
     private boolean handleMove(PacketBridge.Input input, long now, World world, int minHeight, boolean special) {
@@ -341,14 +371,24 @@ public final class PlayerData {
                     ? input.position.add(0.0, player.getEyeHeight(), 0.0)
                     : (lastPosition != null ? lastPosition.add(0.0, player.getEyeHeight(), 0.0) : Terrain.point(player.getEyeLocation()));
             Point targetFeet = null;
+            double targetHalfHeight = 0.9;
             int targetId = aim.lastTargetEntityId();
             if (targetId >= 0) {
-                LivingEntity target = plugin.findLivingEntity(world, targetId);
-                if (target != null && target.getWorld() == world && !target.isDead()) {
-                    targetFeet = Terrain.point(target.getLocation());
+                ViewerTracker.EntityData edata = inbox.viewerTracker.snapshot(targetId, null);
+                if (edata != null) {
+                    targetFeet = new Point((edata.minX + edata.maxX) * 0.5, edata.minY, (edata.minZ + edata.maxZ) * 0.5);
+                }
+                LivingEntity target = plugin.findLivingEntity(player, targetId);
+                if (target != null && plugin.scheduler.isOwnedByCurrentRegion(target)
+                        && target.getWorld() == world && !target.isDead()) {
+                    double[] dims = Terrain.entityDimensions(target, plugin.api);
+                    targetHalfHeight = Math.max(0.15, dims[1] * 0.5);
+                    if (targetFeet == null) {
+                        targetFeet = Terrain.point(target.getLocation());
+                    }
                 }
             }
-            aim.rotate(input.yaw, input.pitch, input.time, eyePos, targetFeet);
+            aim.rotate(input.yaw, input.pitch, input.time, eyePos, targetFeet, targetHalfHeight);
             actions.onRotation(input.yaw, input.pitch, input.time, this);
             previousLook = currentLook;
             previousYaw = currentYaw;
@@ -357,6 +397,8 @@ public final class PlayerData {
             currentYaw = input.yaw;
             currentPitch = input.pitch;
             currentLook = Point.direction(input.yaw, input.pitch);
+        } else {
+            aim.onNoRotationTick(input.time);
         }
         combat.move(input.time, input.position, input.hasRotation, input.yaw, input.pitch);
         if (!special) {
@@ -365,25 +407,51 @@ public final class PlayerData {
             protocol.reset();
         }
 
-        if (knockback.active() && !special && input.position != null) {
-            MovementTracker.Frame kbFrame = new MovementTracker.Frame(input.position, input.time);
+        Point kbPos = input.position != null ? input.position : lastPosition;
+        if (knockback.active() && !special && kbPos != null) {
+            MovementTracker.Frame kbFrame = new MovementTracker.Frame(kbPos, input.time);
             boolean loaded = Terrain.inspect(world, kbFrame, minHeight);
             if (!loaded || kbFrame.liquid || kbFrame.climb || kbFrame.special || kbFrame.inside) {
                 knockback.cancel();
             } else {
-                boolean horizClear = !knockback.isHorizontalBlocked(world, input.position, minHeight);
+                boolean horizClear = !knockback.isHorizontalBlocked(world, kbPos, minHeight);
                 boolean vertClear = !kbFrame.ceiling;
                 boolean kbUsing = plugin.api.using(player, actions.isUsingItem(player, input.time));
-                if (knockback.onMove(input.position, currentYaw, horizClear, vertClear, (kbFrame.serverGround || input.onGround), isSneaking(), kbUsing)) {
+                boolean kbEntityPush = (scanNearbyEntities() & 4) != 0;
+                if (knockback.onMove(kbPos, currentYaw, horizClear, vertClear, (kbFrame.serverGround || input.onGround), isSneaking(), kbUsing, kbEntityPush)) {
                     return setback(now);
                 }
             }
         }
 
+        double singleTickJumpDist = 0.0;
         if (input.position != null) {
+            if (lastPosition != null) {
+                double dx = input.position.x - lastPosition.x;
+                double dy = input.position.y - lastPosition.y;
+                double dz = input.position.z - lastPosition.z;
+                double hLen = Math.hypot(dx, dz);
+                singleTickJumpDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (hLen > 0.05) {
+                    double rad = Math.toRadians(currentYaw);
+                    double lx = -Math.sin(rad);
+                    double lz = Math.cos(rad);
+                    double dot = Math.max(-1.0, Math.min(1.0, (dx * lx + dz * lz) / hLen));
+                    lastMoveLookAngleDeg = Math.toDegrees(Math.acos(dot));
+                }
+            }
             lastPosition = input.position;
         }
         if (now < moveGraceUntil) {
+            motion.reset();
+            return false;
+        }
+        if (!special && singleTickJumpDist > 12.0 && !inbox.transactions.inBurstRecovery(input.time)) {
+            boolean wasFalling = motion.airTicks() >= 3 && motion.lastDeltaY() < -0.20;
+            Check jumpCheck = (wasFalling && !input.onGround) ? Check.NoFallA : Check.SpeedA;
+            if (flag(jumpCheck, singleTickJumpDist, 12.0)) {
+                return setback(now);
+            }
             motion.reset();
             return false;
         }
@@ -404,9 +472,11 @@ public final class PlayerData {
             motion.reset();
             return false;
         }
-        if (!frame.serverGround && standingOnSolidEntity()) {
+        int nearbyMask = scanNearbyEntities();
+        if (!frame.serverGround && (nearbyMask & 1) != 0) {
             frame.special = true;
         }
+        frame.entityCollision = (nearbyMask & 2) != 0;
         Terrain.physics(player, plugin.api, frame);
         totalTicks++;
         Location currentLoc = new Location(world, lastPosition.x, lastPosition.y, lastPosition.z, currentYaw, currentPitch);

@@ -6,7 +6,7 @@
 
     <groupId>dev.starry</groupId>
     <artifactId>StarryAntiCheat</artifactId>
-    <version>1.0.5</version>
+    <version>1.2.2</version>
     <packaging>jar</packaging>
 
     <name>StarryAntiCheat</name>

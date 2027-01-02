@@ -107,6 +107,9 @@ public final class StrafeA extends PositionCheck {
         if (sample.from.serverGround) {
             leniency += 0.006;
         }
+        if (sample.from.entityCollision || sample.to.entityCollision) {
+            leniency += 0.085;
+        }
         return leniency;
     }
 

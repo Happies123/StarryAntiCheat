@@ -43,8 +43,12 @@ public final class VelocityTracker {
     private double maxVerticalStep;
     private boolean horizontalObstructed;
     private boolean verticalObstructed;
+    private boolean entityPushedDuringWindow;
     private boolean horizontalPassed;
     private boolean verticalPassed;
+    private boolean initialEvaluated;
+    private boolean deferredPass;
+    private double prevProjectedStep;
     private boolean attackedDuringWindow;
     private int activePingMs;
     private long lastAttackTime = -1L;
@@ -62,6 +66,7 @@ public final class VelocityTracker {
     public void cancel() {
         active = false;
         lastFeet = null;
+        deferredPass = false;
     }
 
     public void onAttack(long now) {
@@ -71,13 +76,14 @@ public final class VelocityTracker {
         }
     }
 
-
     public boolean onConfirmedVelocity(Point origin, boolean originOnGround,
                                        double velocityX, double velocityY, double velocityZ,
                                        int pingMs, long now) {
         boolean setback = false;
-        if (active && elapsedTicks >= minEvalTicks) {
-            setback = evaluate();
+        if (active && !initialEvaluated && elapsedTicks >= minEvalTicks) {
+            setback = evaluate(false);
+        } else if (active && deferredPass) {
+            velocityA.passClean(maxProjectedStep == Double.NEGATIVE_INFINITY ? 0.0 : maxProjectedStep, appliedHorizontal);
         }
         start(origin, originOnGround, velocityX, velocityY, velocityZ, pingMs, now);
         this.minEvalTicks = 2;
@@ -89,8 +95,10 @@ public final class VelocityTracker {
                                  double velocityX, double velocityY, double velocityZ,
                                  int pingMs, long now) {
         boolean setback = false;
-        if (active && elapsedTicks >= minEvalTicks) {
-            setback = evaluate();
+        if (active && !initialEvaluated && elapsedTicks >= minEvalTicks) {
+            setback = evaluate(false);
+        } else if (active && deferredPass) {
+            velocityA.passClean(maxProjectedStep == Double.NEGATIVE_INFINITY ? 0.0 : maxProjectedStep, appliedHorizontal);
         }
         start(origin, originOnGround, velocityX, velocityY, velocityZ, pingMs, now);
         return setback;
@@ -132,9 +140,13 @@ public final class VelocityTracker {
         this.maxVerticalStep = Double.NEGATIVE_INFINITY;
         this.horizontalObstructed = false;
         this.verticalObstructed = false;
+        this.entityPushedDuringWindow = false;
         this.attackedDuringWindow = lastAttackTime > 0L && (now - lastAttackTime) <= 120L;
         this.horizontalPassed = this.appliedHorizontal < 0.25;
         this.verticalPassed = this.appliedVertical < 0.20;
+        this.initialEvaluated = false;
+        this.deferredPass = false;
+        this.prevProjectedStep = Double.NEGATIVE_INFINITY;
     }
 
     public boolean isHorizontalBlocked(World world, Point feet, int minHeight) {
@@ -163,7 +175,7 @@ public final class VelocityTracker {
     }
 
     public boolean onMove(Point currentFeet, float yaw, boolean horizontalClear, boolean verticalClear,
-                          boolean anyGround, boolean sneaking, boolean usingItem) {
+                          boolean anyGround, boolean sneaking, boolean usingItem, boolean entityPushed) {
         if (!active || currentFeet == null) {
             return false;
         }
@@ -180,11 +192,15 @@ public final class VelocityTracker {
         if (!verticalClear) {
             verticalObstructed = true;
         }
+        if (entityPushed) {
+            entityPushedDuringWindow = true;
+        }
 
         double stepX = currentFeet.x - lastFeet.x;
         double stepY = currentFeet.y - lastFeet.y;
         double stepZ = currentFeet.z - lastFeet.z;
-        boolean tickTrulyAirborne = !prevAnyGround && !anyGround;
+        boolean wasAirborne = !prevAnyGround;
+        boolean tickTrulyAirborne = wasAirborne && !anyGround;
         float tickPrevYaw = elapsedTicks == 0 ? yaw : prevTickYaw;
         boolean jumpedOnTick = stepY >= 0.405 && Math.abs(stepY - appliedVertical) > 0.015;
         lastFeet = currentFeet;
@@ -194,6 +210,24 @@ public final class VelocityTracker {
 
         if (!horizontalObstructed && appliedHorizontal >= 0.25) {
             double projectedStep = stepX * dirX + stepZ * dirZ;
+            if (tickTrulyAirborne && prevProjectedStep >= 0.10) {
+                double expectedMin = (attackedDuringWindow || entityPushed)
+                        ? (prevProjectedStep * 0.46 - 0.045)
+                        : (prevProjectedStep * 0.78 - 0.045);
+                if (projectedStep < expectedMin) {
+                    boolean reversalSetback = velocityA.flagReversal(projectedStep, expectedMin);
+                    if (projectedStep < -0.015 || projectedStep < expectedMin - 0.12) {
+                        reversalSetback |= velocityA.flagReversal(projectedStep, expectedMin);
+                    }
+                    cancel();
+                    return reversalSetback;
+                }
+            } else if (wasAirborne && anyGround && prevProjectedStep >= 0.25 && projectedStep < -0.10) {
+                boolean reversalSetback = velocityA.flagReversal(projectedStep, -0.10);
+                reversalSetback |= velocityA.flagReversal(projectedStep, -0.10);
+                cancel();
+                return reversalSetback;
+            }
             if (projectedStep > maxProjectedStep) {
                 maxProjectedStep = projectedStep;
                 bestStepX = stepX;
@@ -208,6 +242,9 @@ public final class VelocityTracker {
             if (maxProjectedStep >= appliedHorizontal * 0.996) {
                 horizontalPassed = true;
             }
+            prevProjectedStep = anyGround ? Double.NEGATIVE_INFINITY : projectedStep;
+        } else {
+            prevProjectedStep = Double.NEGATIVE_INFINITY;
         }
 
         if (!verticalObstructed && appliedVertical >= 0.20) {
@@ -219,22 +256,39 @@ public final class VelocityTracker {
             }
         }
 
-        if ((horizontalPassed || horizontalObstructed) && (verticalPassed || verticalObstructed)) {
-            boolean setback = evaluate();
-            cancel();
+        boolean setback = false;
+        if (!initialEvaluated && (horizontalPassed || horizontalObstructed) && (verticalPassed || verticalObstructed)) {
+            boolean keepTracking = !horizontalObstructed && appliedHorizontal >= 0.25 && !anyGround;
+            setback = evaluate(keepTracking);
+            initialEvaluated = true;
+            deferredPass = keepTracking && !setback;
+            if (!keepTracking) {
+                cancel();
+                return setback;
+            }
+        }
+
+        int followLimit = Math.max(maxWindowTicks, 9);
+        if (elapsedTicks < followLimit) {
+            if (initialEvaluated && (anyGround || horizontalObstructed)) {
+                if (deferredPass) {
+                    velocityA.passClean(maxProjectedStep == Double.NEGATIVE_INFINITY ? 0.0 : maxProjectedStep, appliedHorizontal);
+                }
+                cancel();
+            }
             return setback;
         }
 
-        if (elapsedTicks < maxWindowTicks) {
-            return false;
+        if (!initialEvaluated) {
+            setback |= evaluate(false);
+        } else if (deferredPass) {
+            velocityA.passClean(maxProjectedStep == Double.NEGATIVE_INFINITY ? 0.0 : maxProjectedStep, appliedHorizontal);
         }
-
-        boolean setback = evaluate();
         cancel();
         return setback;
     }
 
-    private boolean evaluate() {
+    private boolean evaluate(boolean deferPass) {
         boolean shouldSetback = false;
         if (!horizontalObstructed && appliedHorizontal >= 0.25) {
             double measuredH = maxProjectedStep == Double.NEGATIVE_INFINITY ? 0.0 : maxProjectedStep;
@@ -243,7 +297,8 @@ public final class VelocityTracker {
                     bestStepX, bestStepZ, measuredH,
                     bestStepPrevYaw, bestStepYaw,
                     bestStepTrulyAirborne, bestStepJumped, attackedDuringWindow,
-                    bestStepSneaking, bestStepUsing, activePingMs
+                    bestStepSneaking, bestStepUsing, entityPushedDuringWindow,
+                    deferPass, activePingMs
             );
         }
         if (!verticalObstructed && appliedVertical >= 0.20) {

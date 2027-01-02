@@ -8,6 +8,7 @@ import dev.starry.ac.checks.move.fly.FlyA;
 import dev.starry.ac.checks.move.fly.FlyB;
 import dev.starry.ac.checks.move.fly.FlyC;
 import dev.starry.ac.checks.move.jesus.JesusA;
+import dev.starry.ac.checks.move.jesus.JesusB;
 import dev.starry.ac.checks.move.nofall.NoFallA;
 import dev.starry.ac.checks.move.noslow.NoSlowA;
 import dev.starry.ac.checks.move.noslow.NoSlowB;
@@ -31,6 +32,8 @@ public final class MovementTracker {
         public boolean ceiling;
         public boolean inside;
         public boolean liquid;
+        public boolean flowingWater;
+        public int depthStrider;
         public boolean surface;
         public boolean climb;
         public boolean special;
@@ -41,6 +44,7 @@ public final class MovementTracker {
         public float yaw;
         public float prevYaw;
         public boolean attackedRecently;
+        public boolean entityCollision;
         public double speedFactor = 1.0;
         public double jumpVelocity = 0.42;
         public double stepHeight = 0.6;
@@ -69,6 +73,7 @@ public final class MovementTracker {
     private final NoSlowA noSlowA;
     private final NoSlowB noSlowB;
     private final JesusA jesusA;
+    private final JesusB jesusB;
     private final FastClimbA fastClimbA;
     private final PhaseA phaseA;
 
@@ -86,6 +91,7 @@ public final class MovementTracker {
         this.noSlowA = new NoSlowA(data);
         this.noSlowB = new NoSlowB(data);
         this.jesusA = new JesusA(data);
+        this.jesusB = new JesusB(data);
         this.fastClimbA = new FastClimbA(data);
         this.phaseA = new PhaseA(data);
     }
@@ -106,6 +112,14 @@ public final class MovementTracker {
 
     public double lastDeltaXZ() {
         return lastDeltaXZ;
+    }
+
+    public double lastDeltaY() {
+        return lastDeltaY;
+    }
+
+    public int airTicks() {
+        return airTicks;
     }
 
     public double lastSpeedScale() {
@@ -151,6 +165,8 @@ public final class MovementTracker {
         specialUntil = 0L;
         clearPhysics(0.0);
         jesusA.reset();
+        jesusB.reset();
+        flyA.reset();
         flyB.reset();
         strafeA.reset();
     }
@@ -196,10 +212,22 @@ public final class MovementTracker {
         );
         lastSpeedScale = sample.speedScale;
         jesusA.handle(sample);
+        jesusB.handle(sample);
         fastClimbA.handle(sample);
         phaseA.handle(sample);
         if (currentFrame.timestamp < specialUntil) {
-            clearPhysics(currentFrame.position.y);
+            if (currentFrame.liquid) {
+                lastDeltaX = sample.deltaX;
+                lastDeltaZ = sample.deltaZ;
+                lastDeltaXZ = sample.deltaXZ;
+                lastDeltaY = sample.deltaY;
+                airTicks = 0;
+                blinkAirStreak = 0;
+                jumpedLastTick = false;
+                lastLastGround = currentFrame.serverGround;
+            } else {
+                clearPhysics(currentFrame.position.y);
+            }
             flyB.reset();
             return sample.shouldMitigate() ? Outcome.CORRECT : Outcome.ACCEPT;
         }

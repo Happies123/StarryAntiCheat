@@ -29,6 +29,7 @@ public final class ActionTracker {
     private final ScaffoldE scaffoldE;
     private final ScaffoldF scaffoldF;
     private final ScaffoldG scaffoldG;
+    private final ScaffoldH scaffoldH;
     private final NukerA nukerA;
     private final FastBreakA fastBreakA;
     private final InventoryA inventoryA;
@@ -42,6 +43,7 @@ public final class ActionTracker {
         this.scaffoldE = new ScaffoldE(data);
         this.scaffoldF = new ScaffoldF(data);
         this.scaffoldG = new ScaffoldG(data);
+        this.scaffoldH = new ScaffoldH(data);
         this.nukerA = new NukerA(data);
         this.fastBreakA = new FastBreakA(data);
         this.inventoryA = new InventoryA(data);
@@ -61,6 +63,7 @@ public final class ActionTracker {
         scaffoldE.reset();
         scaffoldF.reset();
         scaffoldG.reset();
+        scaffoldH.reset();
         nukerA.reset();
         fastBreakA.reset();
         inventoryA.reset();
@@ -79,6 +82,18 @@ public final class ActionTracker {
 
     public boolean onRotation(float yaw, float pitch, long now, PlayerData playerData) {
         return scaffoldC.onRotation(yaw, pitch, now);
+    }
+
+    public boolean onPacketPlacement(int faceId, float cx, float cy, float cz, long now) {
+        return scaffoldH.onPacketPlacement(faceId, cx, cy, cz, now);
+    }
+
+    public void onSneakStart(long now) {
+        scaffoldH.onSneakStart(now);
+    }
+
+    public boolean onSneakStop(long now) {
+        return scaffoldH.onSneakStop(now);
     }
 
     public boolean place(PlayerData playerData, Block placedBlock, Block againstBlock, long now) {
@@ -101,7 +116,8 @@ public final class ActionTracker {
             cancel |= ScaffoldA.check(againstBox, eyePosition, Terrain.direction(eyeLocation),
                     playerData.previousLookDirection(now), maxRange, clickedFace, belowEyes, playerData);
             cancel |= scaffoldB.check(clickedFace, true, playerData.motion.lastDeltaXZ(),
-                    playerData.isSneaking(), playerData.motion.lastSpeedScale(), now);
+                    playerData.lastMoveLookAngleDeg(), playerData.isSneaking(),
+                    playerData.motion.lastSpeedScale(), now);
             scaffoldC.onBridgePlace(eyeLocation.getYaw(), eyeLocation.getPitch(),
                     playerData.previousYaw(), playerData.previousPitch(), now);
             cancel |= scaffoldE.check(eyeLocation.getYaw(), eyeLocation.getPitch(), now);
@@ -109,9 +125,12 @@ public final class ActionTracker {
             cancel |= scaffoldG.check(placedBlock.getY(), clickedFace, eyeLocation.getPitch(),
                     playerData.motion.lastDeltaXZ(), playerData.isSneaking(),
                     playerData.player.isOnGround(), playerData.motion.lastSpeedScale(), now);
+            cancel |= scaffoldH.checkBridgePlace(clickedFace, againstBlock.getType().isOccluding(),
+                    playerData.isSneaking(), now);
         } else {
             scaffoldB.reset();
             scaffoldG.reset();
+        scaffoldH.reset();
         }
         cancel |= scaffoldD.check(placedBlock.getX(), placedBlock.getY(), placedBlock.getZ(),
                 clickedFace, playerData.motion.lastJumpVelocity(), now);

@@ -156,8 +156,10 @@ public final class CombatTracker {
             PlayerData targetPlayer = playerData.plugin.targetPlayer(pending.entityId);
             LivingEntity victim = targetPlayer != null
                     ? targetPlayer.player
-                    : playerData.plugin.findLivingEntity(attacker.getWorld(), pending.entityId);
-            if (victim == null || victim == attacker || victim.getWorld() != attacker.getWorld()
+                    : playerData.plugin.findLivingEntity(attacker, pending.entityId);
+            if (victim == null || victim == attacker
+                    || !playerData.plugin.scheduler.isOwnedByCurrentRegion(victim)
+                    || victim.getWorld() != attacker.getWorld()
                     || victim.isDead() || victim.isInsideVehicle()) {
                 continue;
             }

@@ -111,6 +111,7 @@ public final class Settings {
     private static boolean defaultSetback(Check check) {
         switch (check) {
             case SpeedA:
+            case VelocityA:
             case SpeedB:
             case SpeedC:
             case StrafeA:
@@ -122,12 +123,14 @@ public final class Settings {
             case NoSlowA:
             case NoSlowB:
             case JesusA:
+            case JesusB:
             case FastClimbA:
             case PhaseA:
             case ReachA:
             case HitBoxA:
             case BacktrackA:
             case FakeLagA:
+            case AimM:
             case KillAuraB:
             case KillAuraC:
             case ScaffoldA:
@@ -137,6 +140,7 @@ public final class Settings {
             case ScaffoldE:
             case ScaffoldF:
             case ScaffoldG:
+            case ScaffoldH:
             case BlockReachA:
             case BlockReachB:
             case FastPlaceA:
@@ -165,6 +169,7 @@ public final class Settings {
             case HitBoxA:
             case BacktrackA:
             case FakeLagA:
+            case AimM:
                 return 1;
             case SpeedB:
             case StrafeA:
@@ -172,6 +177,7 @@ public final class Settings {
             case FlyC:
             case StepA:
             case JesusA:
+            case JesusB:
             case KillAuraA:
             case KillAuraB:
             case ScaffoldC:
@@ -179,16 +185,27 @@ public final class Settings {
             case ScaffoldE:
             case ScaffoldF:
             case ScaffoldG:
+            case ScaffoldH:
             case BlockReachA:
             case BlockReachB:
             case FastUseA:
             case FastBowA:
                 return 2;
             case AimB:
+            case AimC:
             case AimD:
             case AimE:
+            case AimF:
+            case AimG:
             case AimH:
             case AimI:
+            case AimJ:
+            case AimK:
+            case AimL:
+            case AimN:
+                return 1;
+            case AimA:
+                return 2;
             case TimerA:
                 return 4;
             default:

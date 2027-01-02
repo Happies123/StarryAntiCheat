@@ -51,7 +51,7 @@ public final class AimC extends RotationCheck {
     }
 
     private static double yawDelta(double from, double to) {
-        return Math.IEEEremainder(to - from, 360.0);
+        return AimContext.wrap180(to - from);
     }
 
     public void onAttack(long now) {
@@ -79,13 +79,13 @@ public final class AimC extends RotationCheck {
 
         double targetMove = 0.0;
         if (lastTargetFeet != null) {
-            targetMove = Math.hypot(targetFeet.x - lastTargetFeet.x, targetFeet.z - lastTargetFeet.z);
+            targetMove = AimContext.fastHypot(targetFeet.x - lastTargetFeet.x, targetFeet.z - lastTargetFeet.z);
         }
         lastTargetFeet = targetFeet;
 
         double dx = targetFeet.x - eyePos.x;
         double dz = targetFeet.z - eyePos.z;
-        double horizDist = Math.hypot(dx, dz);
+        double horizDist = AimContext.fastHypot(dx, dz);
         if (horizDist < 0.9 || horizDist > 5.0) {
             clearAssist();
             return;
@@ -100,7 +100,7 @@ public final class AimC extends RotationCheck {
 
         if (snapActive) {
             snapTicks++;
-            double returnErr = Math.hypot(yawDelta(preSnapYaw, yaw), preSnapPitch - pitch);
+            double returnErr = AimContext.fastHypot(yawDelta(preSnapYaw, yaw), preSnapPitch - pitch);
             double preToTarget = Math.abs(yawDelta(preSnapYaw, snapTargetYaw));
             if (attackedInSnap && snapTicks <= 3 && now - snapTime <= 220L && returnErr <= 2.2 && preToTarget >= 16.0) {
                 silentHits += 1.0;

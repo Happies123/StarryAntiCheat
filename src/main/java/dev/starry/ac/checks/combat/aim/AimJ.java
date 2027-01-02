@@ -13,7 +13,7 @@ public final class AimJ extends RotationCheck {
     private static final int SIZE = 21;
     private static final double TARGET_HALF_WIDTH = 0.3;
     private static final double TARGET_HALF_HEIGHT = 0.9;
-    private static final double TARGET_RADIUS = Math.hypot(0.6, 0.6) * 0.5;
+    private static final double TARGET_RADIUS = AimContext.fastHypot(0.6, 0.6) * 0.5;
     private static final double EXPANDER = 16777216.0;
 
     private int seqTargetId = -1;
@@ -79,7 +79,7 @@ public final class AimJ extends RotationCheck {
     }
 
     private static double yawDelta(double from, double to) {
-        return Math.IEEEremainder(to - from, 360.0);
+        return AimContext.wrap180(to - from);
     }
 
     private static boolean overlapsPitch(float pitch, double distance, double height, double radius, double halfHeight) {
@@ -139,7 +139,7 @@ public final class AimJ extends RotationCheck {
         pitchBearings[pitchBearingUsed++] = value;
     }
 
-    public void check(int targetId, long tick, long now, Point eyePos, Point targetFeet,
+    public void check(int targetId, long tick, long now, Point eyePos, Point targetFeet, double targetHalfHeight,
                       float fromYaw, float yaw, float fromPitch, float pitch) {
         if (targetId < 0 || eyePos == null || targetFeet == null || data.inbox.transactions.inBurstRecovery(now)) {
             reset();
@@ -173,10 +173,10 @@ public final class AimJ extends RotationCheck {
 
         double dx = targetFeet.x - eyePos.x;
         double dz = targetFeet.z - eyePos.z;
-        double horizDist = Math.hypot(dx, dz);
-        double height = eyePos.y - (targetFeet.y + TARGET_HALF_HEIGHT);
+        double horizDist = AimContext.fastHypot(dx, dz);
+        double height = eyePos.y - (targetFeet.y + targetHalfHeight);
         boolean movingAndPlausible = targetMove >= 0.05
-                && overlapsPitch(pitch, horizDist, height, TARGET_RADIUS, TARGET_HALF_HEIGHT);
+                && overlapsPitch(pitch, horizDist, height, TARGET_RADIUS, targetHalfHeight);
 
         double turn = yawDelta(fromYaw, yaw);
         double speed = Math.abs(turn);
@@ -274,7 +274,7 @@ public final class AimJ extends RotationCheck {
         );
 
         double score = Math.max(Math.max(locked, corner), Math.max(close, pitchLocked));
-        report(flagged, score, 17.0);
+        report(flagged, score, 13.5);
         clearBatch();
     }
 }

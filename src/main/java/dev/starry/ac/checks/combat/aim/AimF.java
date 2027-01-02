@@ -66,8 +66,8 @@ public final class AimF extends RotationCheck {
 
         if (absDeltaYaw > 1.8 && pitch == 0.0f && absDeltaPitch == 0.0) {
             zeroPitchStreak++;
-            if (zeroPitchStreak >= 14) {
-                flag(zeroPitchStreak, 14.0);
+            if (zeroPitchStreak >= 10) {
+                flag(zeroPitchStreak, 10.0);
                 zeroPitchStreak = 8;
             }
         } else if (absDeltaPitch > 0.15) {

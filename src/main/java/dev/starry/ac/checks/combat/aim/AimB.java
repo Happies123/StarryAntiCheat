@@ -14,7 +14,7 @@ public final class AimB extends RotationCheck {
     }
 
     private static final double EXPANDER = 16777216.0;
-    private static final int WINDOW = 20;
+    private static final int WINDOW = 16;
 
     private int sampleCount;
     private int invalidGcdCount;

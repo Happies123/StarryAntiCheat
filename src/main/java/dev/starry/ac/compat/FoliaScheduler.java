@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.lang.reflect.Method;
 import java.util.function.Consumer;
@@ -17,6 +18,9 @@ public final class FoliaScheduler {
     private final Method entitySchedulerMethod;
     private final Method entityRunMethod;
     private final Method entityRunDelayedMethod;
+    private final Method entityRunAtFixedRateMethod;
+    private final Method scheduledTaskCancelMethod;
+    private final Method isOwnedByCurrentRegionMethod;
     private final Object asyncScheduler;
     private final Method asyncRunNowMethod;
 
@@ -28,6 +32,9 @@ public final class FoliaScheduler {
         Method eSched = null;
         Method eRun = null;
         Method eDelayed = null;
+        Method eFixed = null;
+        Method cancelMethod = null;
+        Method ownedEntityMethod = null;
         Object aSched = null;
         Method aRunNow = null;
         boolean isFolia = false;
@@ -41,6 +48,14 @@ public final class FoliaScheduler {
             Class<?> entitySchedClass = eSched.getReturnType();
             eRun = entitySchedClass.getMethod("run", Plugin.class, Consumer.class, Runnable.class);
             eDelayed = entitySchedClass.getMethod("runDelayed", Plugin.class, Consumer.class, Runnable.class, long.class);
+            eFixed = entitySchedClass.getMethod("runAtFixedRate", Plugin.class, Consumer.class, Runnable.class, long.class, long.class);
+            cancelMethod = eFixed.getReturnType().getMethod("cancel");
+
+            try {
+                ownedEntityMethod = Bukkit.class.getMethod("isOwnedByCurrentRegion", Entity.class);
+            } catch (ReflectiveOperationException ignored) {
+                ownedEntityMethod = null;
+            }
 
             Method getAsync = Bukkit.class.getMethod("getAsyncScheduler");
             aSched = getAsync.invoke(null);
@@ -56,12 +71,30 @@ public final class FoliaScheduler {
         this.entitySchedulerMethod = eSched;
         this.entityRunMethod = eRun;
         this.entityRunDelayedMethod = eDelayed;
+        this.entityRunAtFixedRateMethod = eFixed;
+        this.scheduledTaskCancelMethod = cancelMethod;
+        this.isOwnedByCurrentRegionMethod = ownedEntityMethod;
         this.asyncScheduler = aSched;
         this.asyncRunNowMethod = aRunNow;
     }
 
     public boolean isFolia() {
         return folia;
+    }
+
+    public boolean isOwnedByCurrentRegion(Entity entity) {
+        if (entity == null) {
+            return false;
+        }
+        if (!folia || isOwnedByCurrentRegionMethod == null) {
+            return true;
+        }
+        try {
+            Object result = isOwnedByCurrentRegionMethod.invoke(null, entity);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return false;
+        }
     }
 
     public void runGlobal(Runnable task) {
@@ -103,6 +136,33 @@ public final class FoliaScheduler {
             }
         }
         Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    public Runnable runEntityFixedRate(Entity entity, Runnable task, long initialDelayTicks, long periodTicks) {
+        if (folia && entity != null && entitySchedulerMethod != null && entityRunAtFixedRateMethod != null) {
+            try {
+                Object sched = entitySchedulerMethod.invoke(entity);
+                if (sched != null) {
+                    long init = Math.max(1L, initialDelayTicks);
+                    long period = Math.max(1L, periodTicks);
+                    Consumer<Object> consumer = taskObj -> task.run();
+                    Object handle = entityRunAtFixedRateMethod.invoke(sched, plugin, consumer, null, init, period);
+                    if (handle != null && scheduledTaskCancelMethod != null) {
+                        return () -> {
+                            try {
+                                scheduledTaskCancelMethod.invoke(handle);
+                            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                            }
+                        };
+                    }
+                    return () -> {
+                    };
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        }
+        BukkitTask bukkitTask = Bukkit.getScheduler().runTaskTimer(plugin, task, initialDelayTicks, periodTicks);
+        return bukkitTask::cancel;
     }
 
     public void runEntityDelayed(Entity entity, Runnable task, long delayTicks) {

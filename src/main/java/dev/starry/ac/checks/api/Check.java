@@ -14,6 +14,7 @@ public enum Check {
     NoSlowA(Kind.MOVE, "使用物品 0.2f 减速预测与双帧确认（覆盖平地与跳吃）"),
     NoSlowB(Kind.MOVE, "持续使用物品期间保持疾跑状态"),
     JesusA(Kind.MOVE, "长时间沿液体表面水平移动"),
+    JesusB(Kind.MOVE, "水中二维物理模拟与液体移动/转向预测检测"),
     FastClimbA(Kind.MOVE, "在梯子或藤蔓上异常高速上升"),
     PhaseA(Kind.MOVE, "身体中心连续进入完整实心方块"),
     VelocityA(Kind.MOVE, "水平击退检测（含 99% 精确 WASD 物理模拟与多击累计比例）"),
@@ -37,6 +38,8 @@ public enum Check {
     AimJ(Kind.PACKET, "移动目标高精度双点锁头、三维跟瞄与零延迟变向追踪"),
     AimK(Kind.PACKET, "灵敏度覆写、10°插值阶跃、启发式双极抖动与锁停回正"),
     AimL(Kind.PACKET, "转头二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减"),
+    AimM(Kind.PACKET, "原始偏航角 720° 阶跃注入、绝对角 GCD 模锁与非标灵敏度覆写检测"),
+    AimN(Kind.PACKET, "目标变向零延迟响应与回归平滑零过冲锁跟检测"),
 
     KillAuraA(Kind.PACKET, "短时间内攻击多个不同实体"),
     AutoClickerA(Kind.PACKET, "战斗中每秒挥手次数过高"),
@@ -61,6 +64,7 @@ public enum Check {
     ScaffoldE(Kind.ACTION, "搭路 0.0096f 绝对角量化模锁指纹"),
     ScaffoldF(Kind.ACTION, "搭路同帧连放多个方块（MultiPlace）"),
     ScaffoldG(Kind.ACTION, "空中 KeepY/Telly 疾跑搭路或 SafeWalk 定俯仰角不潜行搭路"),
+    ScaffoldH(Kind.ACTION, "搭路点击坐标 cursorPosition 校验与机械 1-Tick 边缘潜行脉冲检测"),
     NukerA(Kind.ACTION, "连续破坏方块速率异常"),
     FastBreakA(Kind.ACTION, "同一方块从开始挖掘到破坏的时间过短"),
     FastUseA(Kind.ACTION, "使用食物或药水耗时异常"),
@@ -102,6 +106,8 @@ public enum Check {
             case AimJ:
             case AimK:
             case AimL:
+            case AimM:
+            case AimN:
             case AutoClickerA:
             case AutoClickerB:
             case NoSwingA:

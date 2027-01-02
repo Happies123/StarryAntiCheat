@@ -8,7 +8,7 @@ import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.checks.move.MoveSample;
 import dev.starry.ac.playerdata.PlayerData;
 
-@CheckInfo(name = "NoFall (A)", desc = "GroundSpoof 伪造着地与悬空包检测", category = Category.MOVEMENT, subCategory = SubCategory.NOFALL)
+@CheckInfo(name = "NoFall (A)", desc = "伪造着地、坠落微跳复位与落地坐标劫持检测", category = Category.MOVEMENT, subCategory = SubCategory.NOFALL)
 public final class NoFallA extends PositionCheck {
     private static final double GROUND_GRID = 1.0 / 64.0;
     private int midAirSpoofStreak;
@@ -75,6 +75,15 @@ public final class NoFallA extends PositionCheck {
                 && !fromServerGround
                 && fallDistance >= 3.5;
 
+        boolean packetJumpMicroUp = !sample.timeGap
+                && sample.to.hasPosition
+                && !serverGround
+                && !fromServerGround
+                && fallDistance >= 2.2
+                && sample.lastDeltaY < -0.25
+                && sample.deltaY > 0.0
+                && sample.deltaY < 0.12;
+
         if (!sample.timeGap && sample.to.hasPosition && !clientGround
                 && serverGround && fromServerGround
                 && Math.abs(sample.deltaY) < 1e-4 && sample.deltaXZ > 0.12) {
@@ -84,10 +93,10 @@ public final class NoFallA extends PositionCheck {
         }
         boolean noGroundSpoof = noGroundStreak >= 6;
 
-        if (continuousMidAirSpoof || highFallPacketSpoof || landingNoGround || noGroundSpoof) {
+        if (continuousMidAirSpoof || highFallPacketSpoof || landingNoGround || noGroundSpoof || packetJumpMicroUp) {
             cleanGroundStreak = 0;
             double severity;
-            if (highFallPacketSpoof || landingNoGround) {
+            if (highFallPacketSpoof || landingNoGround || packetJumpMicroUp) {
                 severity = fallDistance;
             } else if (noGroundSpoof) {
                 severity = noGroundStreak;

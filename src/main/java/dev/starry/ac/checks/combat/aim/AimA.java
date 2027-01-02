@@ -32,7 +32,7 @@ public final class AimA extends RotationCheck {
     }
     public void rotate(float yaw, float pitch, long now) {
         if (snapped && (now - snapTimestamp > 180L || attackedDuringSnap)) {
-            double returnError = Math.hypot(wrapAngle(preSnapYaw - yaw), preSnapPitch - pitch);
+            double returnError = AimContext.fastHypot(wrapAngle(preSnapYaw - yaw), preSnapPitch - pitch);
             if (attackedDuringSnap) {
                 report(now - snapTimestamp <= 180L && returnError < 1.2, returnError, 1.2);
             }
@@ -50,6 +50,6 @@ public final class AimA extends RotationCheck {
         lastPitch = pitch;
     }
     private static double wrapAngle(double difference) {
-        return Math.IEEEremainder(difference, 360.0);
+        return AimContext.wrap180(difference);
     }
 }

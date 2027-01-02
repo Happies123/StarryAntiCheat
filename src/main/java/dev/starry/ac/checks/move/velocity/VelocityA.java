@@ -7,7 +7,7 @@ import dev.starry.ac.checks.api.PacketCheck;
 import dev.starry.ac.checks.api.SubCategory;
 import dev.starry.ac.checks.api.Check;
 
-@CheckInfo(name = "Velocity (A)", desc = "水平击退矢量投影与 99% WASD 模拟检测", category = Category.MOVEMENT, subCategory = SubCategory.VELOCITY)
+@CheckInfo(name = "Velocity (A)", desc = "水平击退矢量投影、99% WASD 模拟与滞空动量反转检测", category = Category.MOVEMENT, subCategory = SubCategory.VELOCITY)
 public final class VelocityA extends PacketCheck {
     public VelocityA(PlayerData data) {
         super(data, Check.VelocityA);
@@ -20,6 +20,14 @@ public final class VelocityA extends PacketCheck {
     private int ratioIndex;
     private int ratioCount;
 
+    public boolean flagReversal(double actualProjected, double minExpected) {
+        return flag(actualProjected, minExpected);
+    }
+
+    public void passClean(double actualProjected, double expected) {
+        pass(actualProjected, expected);
+    }
+
     public void reset() {
         ratioIndex = 0;
         ratioCount = 0;
@@ -30,10 +38,8 @@ public final class VelocityA extends PacketCheck {
             return appliedHorizontal * 0.52;
         }
         if (trulyAirborne) {
-
             return Math.min(appliedHorizontal * 0.86, appliedHorizontal - 0.052);
         }
-
         return Math.max(appliedHorizontal * 0.50, appliedHorizontal - 0.145);
     }
 
@@ -41,19 +47,23 @@ public final class VelocityA extends PacketCheck {
                             double bestStepX, double bestStepZ, double maxProjectedStep,
                             float prevYaw, float peakYaw, boolean trulyAirborne,
                             boolean jumpedOnPeakTick, boolean attackedDuringWindow,
-                            boolean sneaking, boolean usingItem, int pingMs) {
+                            boolean sneaking, boolean usingItem, boolean entityPushed,
+                            boolean deferPass, int pingMs) {
         if (appliedHorizontal < 0.25) {
             return false;
         }
 
         if (appliedHorizontal >= 0.30) {
             double expected = minExpected(appliedHorizontal, trulyAirborne, attackedDuringWindow);
+            if (entityPushed) {
+                expected = Math.max(0.08, expected - 0.06);
+            }
             if (maxProjectedStep < expected) {
                 return flag(maxProjectedStep, expected);
             }
         }
 
-        if (trulyAirborne && !jumpedOnPeakTick && !attackedDuringWindow && pingMs <= 100 && appliedHorizontal >= 0.36) {
+        if (trulyAirborne && !jumpedOnPeakTick && !attackedDuringWindow && !entityPushed && pingMs <= 100 && appliedHorizontal >= 0.36) {
             double bestSimErr = minAirborneInputError(appliedVX, appliedVZ, bestStepX, bestStepZ, prevYaw, peakYaw, sneaking, usingItem);
             double actualHoriz = Math.hypot(bestStepX, bestStepZ);
             boolean reduced = maxProjectedStep < appliedHorizontal - 0.0030
@@ -63,7 +73,7 @@ public final class VelocityA extends PacketCheck {
             }
         }
 
-        if (trulyAirborne && !attackedDuringWindow && appliedHorizontal >= 0.30) {
+        if (trulyAirborne && !attackedDuringWindow && !entityPushed && appliedHorizontal >= 0.30) {
             double ratio = Math.max(0.0, maxProjectedStep / appliedHorizontal);
             ratios[ratioIndex] = ratio;
             ratioIndex = (ratioIndex + 1) % RATIO_WINDOW;
@@ -87,7 +97,9 @@ public final class VelocityA extends PacketCheck {
             }
         }
 
-        pass(maxProjectedStep, appliedHorizontal);
+        if (!deferPass) {
+            pass(maxProjectedStep, appliedHorizontal);
+        }
         return false;
     }
 
@@ -112,7 +124,6 @@ public final class VelocityA extends PacketCheck {
                         if (fi == 0 && si == 0) {
                             continue;
                         }
-
                         double[] mags = {0.98, 1.0};
                         for (double mag : mags) {
                             double forward = fi * mag;

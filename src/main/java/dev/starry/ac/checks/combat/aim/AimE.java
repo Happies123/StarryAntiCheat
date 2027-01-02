@@ -1,40 +1,44 @@
 package dev.starry.ac.checks.combat.aim;
 
 import dev.starry.ac.checks.api.Category;
+import dev.starry.ac.checks.api.Check;
 import dev.starry.ac.checks.api.CheckInfo;
-import dev.starry.ac.playerdata.PlayerData;
 import dev.starry.ac.checks.api.RotationCheck;
 import dev.starry.ac.checks.api.SubCategory;
-import dev.starry.ac.checks.api.Check;
 import dev.starry.ac.core.Point;
+import dev.starry.ac.playerdata.PlayerData;
 
 @CheckInfo(name = "Aim (E)", desc = "移动目标视线中心黏着锁头检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimE extends RotationCheck {
+    private static final int WINDOW = 12;
+
+    private int count;
+    private double sumAbs;
+    private double sum;
+    private double sumSq;
+    private Point lastTargetPos;
+    private int lastTargetId = -1;
+
     public AimE(PlayerData data) {
         super(data, Check.AimE);
     }
 
-    private static final int WINDOW = 25;
-
-    private final double[] errorWindow = new double[WINDOW];
-    private int count;
-    private Point lastTargetPos;
-    private int lastTargetId = -1;
-
     public void reset() {
         count = 0;
+        sumAbs = 0.0;
+        sum = 0.0;
+        sumSq = 0.0;
         lastTargetPos = null;
         lastTargetId = -1;
     }
 
-    public void check(int targetId, Point eyePos, Point targetFeet, float yaw, double absDeltaYaw) {
-        if (targetId < 0 || eyePos == null || targetFeet == null) {
+    public void check(AimContext ctx, Point targetFeet) {
+        if (!ctx.hasTarget || targetFeet == null) {
             return;
         }
-        if (targetId != lastTargetId) {
-            lastTargetId = targetId;
+        if (ctx.targetId != lastTargetId) {
+            lastTargetId = ctx.targetId;
             lastTargetPos = targetFeet;
-            count = 0;
             return;
         }
 
@@ -46,39 +50,28 @@ public final class AimE extends RotationCheck {
         }
         lastTargetPos = targetFeet;
 
-        double dx = targetFeet.x - eyePos.x;
-        double dz = targetFeet.z - eyePos.z;
-        double horizDist = Math.sqrt(dx * dx + dz * dz);
-
-        if (horizDist < 1.2 || horizDist > 4.5 || targetStepXZ < 0.10 || absDeltaYaw < 0.8) {
+        if (ctx.horizDist < 1.2 || ctx.horizDist > 4.5 || targetStepXZ < 0.10 || ctx.absDeltaYaw < 0.8) {
             return;
         }
 
-        double idealYaw = Math.toDegrees(Math.atan2(-dx, dz));
-        double yawError = Math.IEEEremainder(idealYaw - yaw, 360.0);
-
-        errorWindow[count++] = yawError;
-        if (count < WINDOW) {
+        double yawError = ctx.errYawAfter;
+        sumAbs += Math.abs(yawError);
+        sum += yawError;
+        sumSq += yawError * yawError;
+        if (++count < WINDOW) {
             return;
         }
 
-        double sumAbs = 0.0;
-        double sum = 0.0;
-        for (int i = 0; i < WINDOW; i++) {
-            sumAbs += Math.abs(errorWindow[i]);
-            sum += errorWindow[i];
-        }
         double meanAbs = sumAbs / WINDOW;
         double mean = sum / WINDOW;
-        double variance = 0.0;
-        for (int i = 0; i < WINDOW; i++) {
-            double diff = errorWindow[i] - mean;
-            variance += diff * diff;
-        }
-        double stdDev = Math.sqrt(variance / WINDOW);
+        double variance = Math.max(0.0, (sumSq / WINDOW) - (mean * mean));
+        double stdDev = Math.sqrt(variance);
 
         boolean locked = meanAbs < 1.8 && stdDev < 1.4;
         report(locked, meanAbs, 1.8);
         count = 0;
+        sumAbs = 0.0;
+        sum = 0.0;
+        sumSq = 0.0;
     }
 }

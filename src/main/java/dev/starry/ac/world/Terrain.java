@@ -6,6 +6,8 @@ import dev.starry.ac.playerdata.tracker.MovementTracker;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -19,6 +21,7 @@ public final class Terrain {
     private static final int WATER = 4;
     private static final int LADDER = 8;
     private static final int SPECIAL = 16;
+    private static final Enchantment DEPTH_STRIDER_ENCH = Enchantment.getByName("DEPTH_STRIDER");
     private static final int TALL = 32;
     private static final Map<Material, Integer> MATERIAL_FLAGS = new EnumMap<>(Material.class);
     public static Point point(Location location) {
@@ -189,7 +192,8 @@ public final class Terrain {
                 for (int y = Math.max(minHeight, belowY - 1);
                 y <= floor(position.y + 1.86);
                 y++) {
-                    int flags = materialFlags(world.getBlockAt(x, y, z).getType());
+                    org.bukkit.block.Block block = world.getBlockAt(x, y, z);
+                    int flags = materialFlags(block.getType());
                     if (flags == 0) {
                         continue;
                     }
@@ -207,6 +211,10 @@ public final class Terrain {
                     if ((flags & WATER) != 0) {
                         if (y >= feetY) {
                             frame.liquid = true;
+                            String bName = block.getType().name();
+                            if (bName.contains("BUBBLE_COLUMN") || block.getData() > 0) {
+                                frame.flowingWater = true;
+                            }
                         }
                         else if (y == belowY) {
                             liquidBelow = true;
@@ -254,6 +262,12 @@ public final class Terrain {
         frame.jumpVelocity = api.attribute(player, "JUMP_STRENGTH", 0.42);
         frame.stepHeight = api.attribute(player, "STEP_HEIGHT", 0.6);
         frame.gravity = api.attribute(player, "GRAVITY", 0.08);
+        if (DEPTH_STRIDER_ENCH != null && player.getInventory() != null) {
+            ItemStack boots = player.getInventory().getBoots();
+            if (boots != null) {
+                frame.depthStrider = Math.min(3, boots.getEnchantmentLevel(DEPTH_STRIDER_ENCH));
+            }
+        }
         for (PotionEffect effect : player.getActivePotionEffects()) {
             String effectName = effect.getType().getName();
             int level = effect.getAmplifier() + 1;

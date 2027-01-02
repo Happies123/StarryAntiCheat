@@ -13,6 +13,7 @@ import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.teleport.RelativeFlag;
 import com.github.retrooper.packetevents.protocol.world.Location;
 import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.*;
 import com.github.retrooper.packetevents.wrapper.play.server.*;
@@ -32,7 +33,7 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
 
 public final class PacketBridge extends PacketListenerAbstract {
     public enum Type {
-        MOVE, SWING, ATTACK, DIG, RELEASE, USE_ITEM, SLOT,
+        MOVE, SWING, ATTACK, DIG, RELEASE, USE_ITEM, BLOCK_PLACE, SLOT,
         START_SPRINT, STOP_SPRINT, START_SNEAK, STOP_SNEAK, TICK_END,
         VELOCITY_CONFIRM, TELEPORT_CONFIRM
     }
@@ -64,6 +65,8 @@ public final class PacketBridge extends PacketListenerAbstract {
         public final TransactionTracker transactions = new TransactionTracker();
         private volatile Input lastMove;
         private volatile Input lastAttack;
+        public volatile float lastServerTeleportYaw = Float.NaN;
+        public volatile long lastServerTeleportTime;
 
         private void offer(Input input) {
             if (input.type == Type.MOVE) {
@@ -91,6 +94,8 @@ public final class PacketBridge extends PacketListenerAbstract {
             dropped.set(0);
             lastMove = null;
             lastAttack = null;
+            lastServerTeleportYaw = Float.NaN;
+            lastServerTeleportTime = 0L;
             transactions.clear();
         }
     }
@@ -230,6 +235,11 @@ public final class PacketBridge extends PacketListenerAbstract {
                     break;
                 }
                 case PLAYER_POSITION_AND_LOOK: {
+                    WrapperPlayServerPlayerPositionAndLook packet = new WrapperPlayServerPlayerPositionAndLook(event);
+                    if (!packet.isRelativeFlag(RelativeFlag.YAW)) {
+                        inbox.lastServerTeleportYaw = packet.getYaw();
+                        inbox.lastServerTeleportTime = now;
+                    }
                     PacketWrapper<?> tx = inbox.transactions.prepareTeleport(user, now);
                     sendAfter(event, user, tx);
                     break;
@@ -343,7 +353,19 @@ public final class PacketBridge extends PacketListenerAbstract {
             return new Input(Type.ATTACK, entityId);
         } else if (type == HELD_ITEM_CHANGE) {
             return new Input(Type.SLOT, new WrapperPlayClientHeldItemChange(event).getSlot());
-        } else if (type == USE_ITEM || type == PLAYER_BLOCK_PLACEMENT) {
+        } else if (type == PLAYER_BLOCK_PLACEMENT) {
+            WrapperPlayClientPlayerBlockPlacement packet = new WrapperPlayClientPlayerBlockPlacement(event);
+            Input input = new Input(Type.BLOCK_PLACE, packet.getFaceId());
+            Vector3f cursor = packet.getCursorPosition();
+            if (cursor != null) {
+                input.vx = cursor.getX();
+                input.vy = cursor.getY();
+                input.vz = cursor.getZ();
+            } else {
+                input.vx = Double.NaN;
+            }
+            return input;
+        } else if (type == USE_ITEM) {
             return new Input(Type.USE_ITEM, 0);
         } else if (type == PLAYER_DIGGING) {
             DiggingAction action = new WrapperPlayClientPlayerDigging(event).getAction();

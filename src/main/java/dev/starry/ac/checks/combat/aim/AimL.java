@@ -5,13 +5,11 @@ import dev.starry.ac.checks.api.Check;
 import dev.starry.ac.checks.api.CheckInfo;
 import dev.starry.ac.checks.api.RotationCheck;
 import dev.starry.ac.checks.api.SubCategory;
-import dev.starry.ac.core.Point;
 import dev.starry.ac.playerdata.PlayerData;
 
 @CheckInfo(name = "Aim (L)", desc = "转头二维共线、ShortStop 速度缺口与 Bezier/Sigmoid 定比衰减检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimL extends RotationCheck {
-    private static final double TARGET_HALF_HEIGHT = 0.9;
-    private static final int RATIO_WINDOW = 10;
+    private static final int RATIO_WINDOW = 8;
 
     private int lastTargetId = -1;
     private double collinearStreak;
@@ -21,7 +19,8 @@ public final class AimL extends RotationCheck {
     private int stallTicks;
     private double shortStopScore;
 
-    private final double[] ratios = new double[RATIO_WINDOW];
+    private double ratioSum;
+    private double ratioSumSq;
     private int ratioCount;
     private double prevErrLen = Double.NaN;
 
@@ -43,6 +42,8 @@ public final class AimL extends RotationCheck {
         preStallDir = 0.0;
         stallTicks = 0;
         shortStopScore = 0.0;
+        ratioSum = 0.0;
+        ratioSumSq = 0.0;
         ratioCount = 0;
         prevErrLen = Double.NaN;
         lastDeltaYaw = 0.0;
@@ -53,60 +54,50 @@ public final class AimL extends RotationCheck {
         boxcarOutPitch = 0.0;
     }
 
-    private static double yawDelta(double from, double to) {
-        return Math.IEEEremainder(to - from, 360.0);
-    }
-
-    public void check(int targetId, long now, Point eyePos, Point targetFeet,
-                      float fromYaw, float yaw, float fromPitch, float pitch) {
-        if (targetId < 0 || eyePos == null || targetFeet == null || data.inbox.transactions.inBurstRecovery(now)) {
+    public void check(AimContext ctx) {
+        if (!ctx.hasTarget || ctx.inBurst) {
             collinearStreak = Math.max(0.0, collinearStreak - 2.0);
             stallTicks = 0;
             ratioCount = 0;
+            ratioSum = 0.0;
+            ratioSumSq = 0.0;
             prevErrLen = Double.NaN;
             boxcarHoldTicks = 0;
             return;
         }
-        if (targetId != lastTargetId) {
-            lastTargetId = targetId;
-            collinearStreak = 0.0;
+        if (ctx.targetId != lastTargetId) {
+            lastTargetId = ctx.targetId;
             stallTicks = 0;
-            ratioCount = 0;
             prevErrLen = Double.NaN;
             boxcarHoldTicks = 0;
             return;
         }
 
-        double dx = targetFeet.x - eyePos.x;
-        double dz = targetFeet.z - eyePos.z;
-        double horizDist = Math.hypot(dx, dz);
-        if (horizDist < 0.8 || horizDist > 5.5) {
+        if (ctx.horizDist < 0.8 || ctx.horizDist > 5.5) {
             ratioCount = 0;
+            ratioSum = 0.0;
+            ratioSumSq = 0.0;
             prevErrLen = Double.NaN;
             return;
         }
 
-        double dy = (targetFeet.y + TARGET_HALF_HEIGHT) - eyePos.y;
-        double idealYaw = Math.toDegrees(Math.atan2(-dx, dz));
-        double idealPitch = Math.toDegrees(-Math.atan2(dy, horizDist));
+        double errYawBefore = ctx.errYawBefore;
+        double errPitchBefore = ctx.errPitchBefore;
+        double errLenBefore = AimContext.fastHypot(errYawBefore, errPitchBefore);
 
-        double errYawBefore = yawDelta(fromYaw, idealYaw);
-        double errPitchBefore = idealPitch - fromPitch;
-        double errLenBefore = Math.hypot(errYawBefore, errPitchBefore);
-
-        double stepYaw = yawDelta(fromYaw, yaw);
-        double stepPitch = pitch - fromPitch;
-        double stepLen = Math.hypot(stepYaw, stepPitch);
-        double absYaw = Math.abs(stepYaw);
-        double absPitch = Math.abs(stepPitch);
+        double stepYaw = ctx.deltaYaw;
+        double stepPitch = ctx.deltaPitch;
+        double stepLen = ctx.stepLen;
+        double absYaw = ctx.absDeltaYaw;
+        double absPitch = ctx.absDeltaPitch;
 
         if (absYaw >= 1.2 && absPitch >= 0.8 && errLenBefore >= 2.5) {
             double cosSim = (stepYaw * errYawBefore + stepPitch * errPitchBefore) / (stepLen * errLenBefore);
             if (cosSim >= 0.9965) {
                 collinearStreak += 1.0;
-                if (collinearStreak >= 11.0) {
-                    flag(collinearStreak, 11.0);
-                    collinearStreak = 5.0;
+                if (collinearStreak >= 8.0) {
+                    flag(collinearStreak, 8.0);
+                    collinearStreak = 4.0;
                 }
             } else {
                 collinearStreak = Math.max(0.0, collinearStreak - 1.5);
@@ -149,37 +140,38 @@ public final class AimL extends RotationCheck {
             if (dot > 0.0) {
                 double ratio = stepLen / errLenBefore;
                 if (ratio >= 0.15 && ratio <= 0.72) {
-                    ratios[ratioCount++] = ratio;
-                    if (ratioCount >= RATIO_WINDOW) {
-                        double mean = 0.0;
-                        for (int i = 0; i < RATIO_WINDOW; i++) {
-                            mean += ratios[i];
-                        }
-                        mean /= RATIO_WINDOW;
-                        double var = 0.0;
-                        for (int i = 0; i < RATIO_WINDOW; i++) {
-                            double d = ratios[i] - mean;
-                            var += d * d;
-                        }
-                        double std = Math.sqrt(var / RATIO_WINDOW);
+                    ratioSum += ratio;
+                    ratioSumSq += ratio * ratio;
+                    if (++ratioCount >= RATIO_WINDOW) {
+                        double mean = ratioSum / RATIO_WINDOW;
+                        double var = Math.max(0.0, (ratioSumSq / RATIO_WINDOW) - (mean * mean));
+                        double std = Math.sqrt(var);
                         report(std < 0.018 && mean >= 0.20 && mean <= 0.65, std, 0.018);
                         ratioCount = 0;
+                        ratioSum = 0.0;
+                        ratioSumSq = 0.0;
                     }
                 } else {
                     ratioCount = 0;
+                    ratioSum = 0.0;
+                    ratioSumSq = 0.0;
                 }
             } else {
                 ratioCount = 0;
+                ratioSum = 0.0;
+                ratioSumSq = 0.0;
             }
         } else if (errLenBefore < 1.5) {
             ratioCount = 0;
+            ratioSum = 0.0;
+            ratioSumSq = 0.0;
         }
         prevErrLen = errLenBefore;
 
-        double errYawAfter = Math.abs(yawDelta(idealYaw, yaw));
+        double errYawAfter = Math.abs(ctx.errYawAfter);
         if (boxcarHoldTicks > 0) {
             double backDot = stepYaw * boxcarOutYaw + stepPitch * boxcarOutPitch;
-            double outMag = Math.hypot(boxcarOutYaw, boxcarOutPitch);
+            double outMag = AimContext.fastHypot(boxcarOutYaw, boxcarOutPitch);
             if (backDot < 0.0 && Math.abs(stepLen - outMag) <= 1.2 && errYawAfter <= 1.2) {
                 boxcarScore += 1.0;
                 if (boxcarScore >= 3.0) {
@@ -192,7 +184,7 @@ public final class AimL extends RotationCheck {
                 boxcarScore = Math.max(0.0, boxcarScore - 0.3);
             }
         } else if (Math.abs(errYawBefore) <= 1.5 && stepLen >= 3.5 && errYawAfter >= 3.0
-                && Math.hypot(lastDeltaYaw, lastDeltaPitch) <= 2.0) {
+                && AimContext.fastHypot(lastDeltaYaw, lastDeltaPitch) <= 2.0) {
             boxcarHoldTicks = 1;
             boxcarOutYaw = stepYaw;
             boxcarOutPitch = stepPitch;

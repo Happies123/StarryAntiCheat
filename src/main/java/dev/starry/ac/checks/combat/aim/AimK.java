@@ -13,7 +13,7 @@ public final class AimK extends RotationCheck {
     private static final double EXPANDER = 16777216.0;
     private static final double AUG_STEP = Math.pow(0.47887325f * 0.6f + 0.2f, 3) * 8.0 * 0.15;
     private static final double TARGET_HALF_WIDTH = 0.3;
-    private static final int BIPOLAR_WINDOW = 18;
+    private static final int BIPOLAR_WINDOW = 14;
 
     private int lastTargetId = -1;
     private Point lastTargetFeet;
@@ -62,7 +62,7 @@ public final class AimK extends RotationCheck {
     }
 
     private static double yawDelta(double from, double to) {
-        return Math.IEEEremainder(to - from, 360.0);
+        return AimContext.wrap180(to - from);
     }
 
     private static double closestYaw(Point eye, Point feet) {
@@ -122,13 +122,13 @@ public final class AimK extends RotationCheck {
         if (lastTargetFeet != null) {
             double tdx = targetFeet.x - lastTargetFeet.x;
             double tdz = targetFeet.z - lastTargetFeet.z;
-            targetMove = Math.hypot(tdx, tdz);
+            targetMove = AimContext.fastHypot(tdx, tdz);
         }
         lastTargetFeet = targetFeet;
 
         double dx = targetFeet.x - eyePos.x;
         double dz = targetFeet.z - eyePos.z;
-        double horizDist = Math.hypot(dx, dz);
+        double horizDist = AimContext.fastHypot(dx, dz);
         if (horizDist < 0.9 || horizDist > 5.0) {
             clearBipolar();
             prevTargetErr = Double.NaN;
@@ -158,8 +158,8 @@ public final class AimK extends RotationCheck {
         lastAbsDeltaYaw = speed;
         lastAbsDeltaPitch = absDeltaPitch;
 
-        if (sensHits >= 14) {
-            flag(sensHits, 14.0);
+        if (sensHits >= 10) {
+            flag(sensHits, 10.0);
             sensHits = 6;
         }
 
@@ -212,8 +212,8 @@ public final class AimK extends RotationCheck {
                     maxAbs = Math.max(maxAbs, Math.abs(errRing[i]));
                 }
                 double meanErr = Math.abs(sum / BIPOLAR_WINDOW);
-                boolean bipolar = signFlips >= 9 && jumpFlips >= 6 && meanErr <= 1.15 && maxAbs <= 6.0;
-                report(bipolar, signFlips, 9.0);
+                boolean bipolar = signFlips >= 7 && jumpFlips >= 6 && meanErr <= 1.15 && maxAbs <= 6.0;
+                report(bipolar, signFlips, 7.0);
                 clearBipolar();
             }
         } else if (targetMove < 0.01) {

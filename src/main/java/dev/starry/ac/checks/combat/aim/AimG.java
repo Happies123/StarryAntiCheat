@@ -9,6 +9,10 @@ import dev.starry.ac.checks.api.Check;
 
 @CheckInfo(name = "Aim (G)", desc = "同帧双转头夹击与静默回正检测", category = Category.COMBAT, subCategory = SubCategory.AIM)
 public final class AimG extends RotationCheck {
+    private int lastSnapTargetId = -1;
+    private int switchSnapStreak;
+    private long lastSwitchSnapTime = -1L;
+
     public AimG(PlayerData data) {
         super(data, Check.AimG);
     }
@@ -32,6 +36,9 @@ public final class AimG extends RotationCheck {
     private long lastSnapFreezeTime = -1L;
 
     public void reset() {
+        lastSnapTargetId = -1;
+        switchSnapStreak = 0;
+        lastSwitchSnapTime = -1L;
         initialized = false;
         prevRotTime = 0L;
         preAttackRotTime = -1L;
@@ -41,6 +48,52 @@ public final class AimG extends RotationCheck {
         pendingSnapMagnitude = 0.0;
         snapFreezeStreak = 0;
         lastSnapFreezeTime = -1L;
+    }
+
+    public void onCombatSnapSwitch(AimContext ctx, long sinceAttack) {
+        if (!ctx.hasTarget || ctx.inBurst || ctx.horizDist < 0.8 || ctx.horizDist > 5.0) {
+            return;
+        }
+        if (lastSnapTargetId >= 0 && ctx.targetId != lastSnapTargetId) {
+            boolean snappedOntoNewTarget = sinceAttack <= 120L
+                    && ctx.stepLen >= 25.0
+                    && Math.abs(ctx.errYawAfter) <= 2.8
+                    && Math.abs(ctx.errPitchAfter) <= 3.5;
+            if (snappedOntoNewTarget) {
+                if (lastSwitchSnapTime > 0L && ctx.now - lastSwitchSnapTime <= 3500L) {
+                    switchSnapStreak++;
+                } else {
+                    switchSnapStreak = 1;
+                }
+                lastSwitchSnapTime = ctx.now;
+                int limit = ctx.stepLen >= 45.0 ? 2 : 3;
+                if (switchSnapStreak >= limit) {
+                    flag(ctx.stepLen, 25.0);
+                    switchSnapStreak = 1;
+                }
+            } else if (lastSwitchSnapTime > 0L && ctx.now - lastSwitchSnapTime > 4000L) {
+                switchSnapStreak = 0;
+            }
+        }
+        lastSnapTargetId = ctx.targetId;
+    }
+
+    public void onNoRotationTick(long now) {
+        if (!pendingFreezeCheck) {
+            return;
+        }
+        pendingFreezeCheck = false;
+        if (lastSnapFreezeTime > 0L && now - lastSnapFreezeTime <= 8000L) {
+            snapFreezeStreak++;
+        } else {
+            snapFreezeStreak = 1;
+        }
+        lastSnapFreezeTime = now;
+        boolean strongSingle = pendingSnapMagnitude >= 36.0;
+        if (strongSingle || snapFreezeStreak >= 2) {
+            flag(pendingSnapMagnitude, 20.0);
+            snapFreezeStreak = Math.max(0, snapFreezeStreak - 1);
+        }
     }
 
     public void onAttack(long now) {
@@ -90,7 +143,7 @@ public final class AimG extends RotationCheck {
                     snapFreezeStreak = 1;
                 }
                 lastSnapFreezeTime = now;
-                boolean strongSingle = pendingSnapMagnitude >= 48.0 && absYaw < 0.45 && absPitch < 0.45;
+                boolean strongSingle = pendingSnapMagnitude >= 36.0 && absYaw < 0.45 && absPitch < 0.45;
                 if (strongSingle || snapFreezeStreak >= 2) {
                     flag(pendingSnapMagnitude, 24.0);
                     snapFreezeStreak = Math.max(0, snapFreezeStreak - 1);
@@ -100,7 +153,7 @@ public final class AimG extends RotationCheck {
             }
         }
 
-        if (lastAttackTime > 0L && now - lastAttackTime <= 400L && (absYaw >= 24.0 || absPitch >= 14.0)) {
+        if (lastAttackTime > 0L && now - lastAttackTime <= 400L && (absYaw >= 18.0 || absPitch >= 12.0)) {
             pendingFreezeCheck = true;
             pendingSnapMagnitude = Math.max(absYaw, absPitch);
         }
@@ -119,6 +172,6 @@ public final class AimG extends RotationCheck {
     }
 
     private static double wrapAngle(double angle) {
-        return Math.IEEEremainder(angle, 360.0);
+        return AimContext.wrap180(angle);
     }
 }
